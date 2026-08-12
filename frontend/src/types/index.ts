@@ -1,0 +1,126 @@
+// Type definitions for TruthSeeker
+
+export type AppState = 'INIT' | 'MODEL_GENERATING' | 'WAITING_USER' | 'ALL_FINISH' | 'ERROR';
+
+export type PageType = 'chat' | 'history' | 'settings';
+
+export type MessageType = 'user' | 'ai' | 'system' | 'thinking' | 'response' | 'intervention' | 'streaming' | 'generating';
+
+export interface Conversation {
+  id: string;
+  title: string;
+  preview: string;
+  created_at: string;
+  is_pinned?: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  type: MessageType;
+  content: string;
+  sender?: string;
+  model_name?: string;
+  vendor?: string;
+  role?: string;
+  timestamp: string;
+  tokens_used?: number;
+  is_streaming?: boolean;
+}
+
+export interface Model {
+  id: string;
+  vendor: string;
+  model_name: string;
+  display_name?: string;
+  api_key?: string;
+  base_url?: string;
+  enable: boolean;
+  sort_index: number;
+}
+
+export interface Task {
+  task_id: string;
+  title: string;
+  requirement: string;
+  state: AppState;
+  current_round: number;
+  target_rounds: number;
+  model_ids: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TaskStatus {
+  task_id: string;
+  state: AppState;
+  current_round: number;
+  current_model_index: number;
+  target_rounds: number;
+  total_models: number;
+  progress_percent: number;
+  current_model_name?: string;
+  current_role?: string;
+}
+
+// WebSocket message types
+export type WsMessageType =
+  | 'connected'
+  | 'state_change'
+  | 'streaming'
+  | 'stream_end'
+  | 'model_response'
+  | 'intervention_acknowledged'
+  | 'user_intervention'
+  | 'progress'
+  | 'error'
+  | 'ping'
+  | 'pong'
+  | 'status_update';
+
+export interface WsMessage {
+  type: WsMessageType;
+  task_id?: string;
+  [key: string]: unknown;
+}
+
+// API request/response types
+export interface CreateTaskRequest {
+  requirement: string;
+  title?: string;
+  target_rounds?: number;
+  model_ids?: string[];
+}
+
+export interface InterruptRequest {
+  action: 'CONTINUE' | 'MODIFY' | 'STOP';
+  content?: string;
+}
+
+export interface ConversationMessage {
+  id: string;
+  conversation_id: string;
+  role: string;
+  content: string;
+  sender?: string;
+  model_name?: string;
+  vendor?: string;
+  role_type?: string;
+  tokens_used: number;
+  created_at: string;
+}
+
+export interface CreateConversationRequest {
+  title: string;
+  preview?: string;
+}
+
+export interface SendMessageRequest {
+  conversation_id: string;
+  role: string;
+  content: string;
+  sender?: string;
+  model_name?: string;
+  vendor?: string;
+  role_type?: string;
+  tokens_used?: number;
+}

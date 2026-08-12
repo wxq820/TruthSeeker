@@ -1,0 +1,40 @@
+{
+  "model_list": [
+    {
+      "id": "default-openai-gpt4",
+      "vendor": "OpenAI",
+      "model_name": "gpt-4-turbo",
+      "api_key": "",
+      "base_url": "https://api.openai.com/v1",
+      "enable": true,
+      "sort_index": 1
+    },
+    {
+      "id": "default-anthropic-claude",
+      "vendor": "Anthropic",
+      "model_name": "claude-3-sonnet-20240229",
+      "api_key": "",
+      "base_url": "https://api.anthropic.com",
+      "enable": true,
+      "sort_index": 2
+    },
+    {
+      "id": "default-dashscope-qwen",
+      "vendor": "Dashscope",
+      "model_name": "qwen-turbo",
+      "api_key": "",
+      "base_url": "https://dashscope.aliyuncs.com/api/v1",
+      "enable": false,
+      "sort_index": 3
+    },
+    {
+      "id": "default-volcengine-doubao",
+      "vendor": "Volcengine",
+      "model_name": "doubao-pro-32k",
+      "api_key": "",
+      "base_url": "https://ark.cn-beijing.volces.com/api/v3",
+      "enable": false,
+      "sort_index": 4
+    }
+  ]
+}

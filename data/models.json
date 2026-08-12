@@ -1,0 +1,62 @@
+{
+  "model_001": {
+    "id": "model_001",
+    "vendor": "OpenAI",
+    "model_name": "gpt-5.6-terra",
+    "api_key": "sk-707e9db3ecc0e9119ceed9ff39f6bd6abb1054d6d8e44739a3ee51bf1ce1fe87",
+    "base_url": "https://api.aijws.com",
+    "enable": true,
+    "sort_index": 2,
+    "display_name": "GPT"
+  },
+  "model_002": {
+    "id": "model_002",
+    "vendor": "Claude",
+    "model_name": "claude-sonnet-5",
+    "api_key": "sk-714168d7adae41785fcb34f477c9e2e04efafd113a357c8f37cfe3a6197a7034",
+    "base_url": "https://api.aijws.com",
+    "enable": true,
+    "sort_index": 1,
+    "display_name": "Claude"
+  },
+  "model_003": {
+    "id": "model_003",
+    "vendor": "Dashscope",
+    "model_name": "qwen-plus",
+    "api_key": null,
+    "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "enable": false,
+    "sort_index": 1,
+    "display_name": null
+  },
+  "model_004": {
+    "id": "model_004",
+    "vendor": "Volcengine",
+    "model_name": "doubao-pro-32k",
+    "api_key": null,
+    "base_url": "https://ark.cn-beijing.volces.com/api/v3",
+    "enable": false,
+    "sort_index": 4,
+    "display_name": null
+  },
+  "model_005": {
+    "id": "model_005",
+    "vendor": "DeepSeek",
+    "model_name": "deepseek-chat",
+    "api_key": null,
+    "base_url": "https://api.deepseek.com/v1",
+    "enable": false,
+    "sort_index": 5,
+    "display_name": null
+  },
+  "model_006": {
+    "id": "model_006",
+    "vendor": "Groq",
+    "model_name": "llama-3.3-70b-versatile",
+    "api_key": null,
+    "base_url": "https://api.groq.com/openai/v1",
+    "enable": false,
+    "sort_index": 6,
+    "display_name": null
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "system": {
+    "app_name": "TruthSeeker",
+    "app_version": "1.0.0",
+    "debug_mode": false,
+    "log_level": "INFO"
+  },
+  "debate": {
+    "default_rounds": 3,
+    "max_rounds": 10,
+    "token_threshold": 150000,
+    "enable_compression": true,
+    "stream_output": true
+  },
+  "model": {
+    "request_timeout": 120,
+    "max_retries": 3,
+    "retry_delay": 5,
+    "rate_limit_wait": 60
+  },
+  "database": {
+    "path": "db/history.db",
+    "auto_backup": true,
+    "backup_interval": 300
+  },
+  "ui": {
+    "theme": "light",
+    "primary_color": "#4A90D9",
+    "show_model_details": true,
+    "auto_save_interval": 30
+  }
+}
