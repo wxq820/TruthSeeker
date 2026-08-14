@@ -415,11 +415,13 @@ async def run_debate(task_id: str):
                     last_resp = responses[-1] if responses else None
                     previous_role = last_resp.get("role_display", "立论者") if last_resp else "立论者"
                     previous_content = last_resp.get("content", "") if last_resp else ""
+                    # 获取用户的修改内容（如果有）
+                    user_modify = task.pop("pending_user_modify", "") or ""
                     messages = prompt_engine.build_evolver_prompt(
                         user_requirement=task["requirement"],
                         previous_role=previous_role,
                         previous_response=previous_content,
-                        user_intervention=""
+                        user_intervention=user_modify
                     )
                 else:  # validator
                     debate_history = prompt_engine.build_debate_history(responses)
@@ -471,30 +473,42 @@ async def run_debate(task_id: str):
                 "task_id": task_id
             })
             
-            # 检查是否有待处理的干预
-            if task.get("last_interrupt"):
-                interrupt = task["last_interrupt"]
-                action = interrupt.get("action", "CONTINUE")
+            # 等待用户干预 - 轮询 last_interrupt 直到用户操作
+            while True:
+                await asyncio.sleep(0.5)  # 每 500ms 检查一次
                 
-                if action == "STOP":
-                    task["state"] = "ALL_FINISH"
-                    await manager.send_message(task_id, {
-                        "type": "state_change",
-                        "old_state": "WAITING_USER",
-                        "new_state": "ALL_FINISH",
-                        "task_id": task_id
-                    })
-                    return
-                elif action == "MODIFY":
-                    await manager.send_message(task_id, {
-                        "type": "user_intervention",
-                        "action": "MODIFY",
-                        "content": interrupt.get("content", ""),
-                        "task_id": task_id
-                    })
-                task["last_interrupt"] = None
+                if task.get("last_interrupt"):
+                    interrupt = task["last_interrupt"]
+                    action = interrupt.get("action", "CONTINUE")
+                    
+                    if action == "STOP":
+                        task["state"] = "ALL_FINISH"
+                        await manager.send_message(task_id, {
+                            "type": "state_change",
+                            "old_state": "WAITING_USER",
+                            "new_state": "ALL_FINISH",
+                            "task_id": task_id
+                        })
+                        return
+                    elif action == "MODIFY":
+                        # 将用户的修改内容传递给下一轮
+                        user_modify_content = interrupt.get("content", "")
+                        await manager.send_message(task_id, {
+                            "type": "user_intervention",
+                            "action": "MODIFY",
+                            "content": user_modify_content,
+                            "task_id": task_id
+                        })
+                        # 将修改内容注入到下一轮的 evolver prompt 中
+                        task["pending_user_modify"] = user_modify_content
+                    # 继续 (CONTINUE) - 用户点击了继续按钮
+                    
+                    task["last_interrupt"] = None
+                    break  # 退出等待循环，进入下一轮
                 
-                continue
+                # 如果是最后一轮且没有更多轮次，直接生成总结
+                if round_num == task["target_rounds"]:
+                    break  # 退出等待循环，生成总结
             
             # 如果是最后一轮，生成总结
             if round_num == task["target_rounds"]:

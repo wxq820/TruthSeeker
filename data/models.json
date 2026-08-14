@@ -5,14 +5,14 @@
     "model_name": "gpt-5.6-terra",
     "api_key": "sk-707e9db3ecc0e9119ceed9ff39f6bd6abb1054d6d8e44739a3ee51bf1ce1fe87",
     "base_url": "https://api.aijws.com",
-    "enable": true,
+    "enable": false,
     "sort_index": 2,
     "display_name": "GPT"
   },
   "model_002": {
     "id": "model_002",
     "vendor": "Claude",
-    "model_name": "claude-sonnet-5",
+    "model_name": "claude-opus-4-8",
     "api_key": "sk-714168d7adae41785fcb34f477c9e2e04efafd113a357c8f37cfe3a6197a7034",
     "base_url": "https://api.aijws.com",
     "enable": true,

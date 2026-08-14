@@ -5,7 +5,8 @@ import type {
   Model,
   AppState,
   PageType,
-  TaskStatus
+  TaskStatus,
+  CardMode,
 } from '../types';
 import { conversationApi } from '../lib/api';
 
@@ -14,6 +15,8 @@ interface AppStore {
   currentPage: PageType;
   leftPanelOpen: boolean;
   rightPanelOpen: boolean;
+  cardMode: CardMode;
+  inputTemplate: string;
 
   // Debate Settings
   debateRounds: number;
@@ -35,6 +38,8 @@ interface AppStore {
   setCurrentPage: (page: PageType) => void;
   toggleLeftPanel: () => void;
   toggleRightPanel: () => void;
+  setCardMode: (mode: CardMode) => void;
+  setInputTemplate: (template: string) => void;
   setDebateRounds: (rounds: number) => void;
 
   // Conversation Actions
@@ -78,6 +83,8 @@ export const useAppStore = create<AppStore>((set) => ({
   currentPage: 'chat',
   leftPanelOpen: true,
   rightPanelOpen: true,
+  cardMode: null,
+  inputTemplate: '',
 
   // Debate Settings
   debateRounds: 3,
@@ -99,6 +106,8 @@ export const useAppStore = create<AppStore>((set) => ({
   setCurrentPage: (page) => set({ currentPage: page }),
   toggleLeftPanel: () => set((state) => ({ leftPanelOpen: !state.leftPanelOpen })),
   toggleRightPanel: () => set((state) => ({ rightPanelOpen: !state.rightPanelOpen })),
+  setCardMode: (mode: CardMode) => set({ cardMode: mode }),
+  setInputTemplate: (template: string) => set({ inputTemplate: template }),
 
   setDebateRounds: (rounds) => set({ debateRounds: rounds }),
 

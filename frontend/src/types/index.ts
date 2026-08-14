@@ -4,6 +4,8 @@ export type AppState = 'INIT' | 'MODEL_GENERATING' | 'WAITING_USER' | 'ALL_FINIS
 
 export type PageType = 'chat' | 'history' | 'settings';
 
+export type CardMode = 'analysis' | 'debate' | 'writing' | 'code' | null;
+
 export type MessageType = 'user' | 'ai' | 'system' | 'thinking' | 'response' | 'intervention' | 'streaming' | 'generating';
 
 export interface Conversation {

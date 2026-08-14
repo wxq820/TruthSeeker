@@ -20,7 +20,17 @@ export function BottomInput() {
     createConversation,
     selectConversation,
     markConversationUsed,
+    inputTemplate,
+    setInputTemplate,
   } = useAppStore();
+
+  // 监听 inputTemplate 变化，初始化输入框
+  useEffect(() => {
+    if (inputTemplate) {
+      setInput(inputTemplate);
+      setInputTemplate('');
+    }
+  }, [inputTemplate, setInputTemplate]);
 
   // 当前任务 ID（用于在回调中引用）
   const currentTaskIdRef = useRef<string | null>(null);
@@ -29,7 +39,8 @@ export function BottomInput() {
   const cleanupRef = {
     stateUnsub: null as (() => void) | null,
     streamUnsub: null as (() => void) | null,
-    responseUnsub: null as (() => void) | null
+    responseUnsub: null as (() => void) | null,
+    roundUnsub: null as (() => void) | null,
   };
 
   const enabledModels = modelQueue.filter((m) => m.enable);
@@ -40,6 +51,7 @@ export function BottomInput() {
       if (cleanupRef.stateUnsub) cleanupRef.stateUnsub();
       if (cleanupRef.streamUnsub) cleanupRef.streamUnsub();
       if (cleanupRef.responseUnsub) cleanupRef.responseUnsub();
+      if (cleanupRef.roundUnsub) cleanupRef.roundUnsub();
       debateWs.disconnect();
     };
   }, []);
@@ -51,6 +63,7 @@ export function BottomInput() {
     if (cleanupRef.stateUnsub) cleanupRef.stateUnsub();
     if (cleanupRef.streamUnsub) cleanupRef.streamUnsub();
     if (cleanupRef.responseUnsub) cleanupRef.responseUnsub();
+    if (cleanupRef.roundUnsub) cleanupRef.roundUnsub();
 
     const text = input.trim();
     setInput('');
@@ -101,7 +114,13 @@ export function BottomInput() {
       addMessage({ type: 'generating', content: '正在思考...', role: 'ai' });
 
       // 先注册订阅,再连接 WebSocket,最后启动任务
+      // #region agent debug log
+      console.log('[DEBUG] Registering streaming subscription...');
+      // #endregion
       cleanupRef.streamUnsub = onStreaming((content: string, _taskId: string, vendor?: string, modelName?: string) => {
+        // #region agent debug log
+        console.log('[DEBUG-STREAM]', { content: content.slice(0, 100), vendor, modelName });
+        // #endregion
         const { chatMessages } = useAppStore.getState();
         const lastMsg = chatMessages[chatMessages.length - 1];
         if (lastMsg && (lastMsg.type === 'streaming' || lastMsg.type === 'generating')) {
@@ -115,9 +134,10 @@ export function BottomInput() {
         const { chatMessages } = useAppStore.getState();
         const lastMsg = chatMessages[chatMessages.length - 1];
         if (lastMsg) {
+          // 修复：streaming 消息已包含完整内容，无需再拼接 response.content
           updateMessage(lastMsg.id, {
             type: 'response',
-            content: lastMsg.content + '\n\n' + response.content,
+            content: response.content,
             model_name: response.model_name,
             vendor: response.vendor,
             role: response.role,
@@ -143,15 +163,30 @@ export function BottomInput() {
         }
       });
 
+      // 监听 state_change 消息来获取 current_round
+      let pendingRound = 0;
+      cleanupRef.roundUnsub = debateWs.onMessage((msg) => {
+        if (msg.type === 'state_change' && typeof msg.current_round === 'number') {
+          pendingRound = msg.current_round;
+          setTaskStatus(prev => ({
+            ...prev,
+            current_round: msg.current_round as number,
+            progress_percent: prev.target_rounds > 0 
+              ? Math.round((msg.current_round as number / prev.target_rounds) * 100)
+              : (msg.new_state === 'ALL_FINISH' ? 100 : 0),
+          }));
+        }
+      });
+
       cleanupRef.stateUnsub = onStateChange((_oldState, newState, taskId) => {
         setTaskStatus({
           task_id: taskId,
           state: newState,
-          current_round: 0,
+          current_round: pendingRound,  // 使用从消息中获取的值
           current_model_index: 0,
           target_rounds: targetRounds,
           total_models: enabledModels.length,
-          progress_percent: newState === 'ALL_FINISH' ? 100 : 0,
+          progress_percent: newState === 'ALL_FINISH' ? 100 : (targetRounds > 0 ? Math.round((pendingRound / targetRounds) * 100) : 0),
         });
       });
 
