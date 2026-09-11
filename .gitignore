@@ -38,4 +38,5 @@ temp_stream.py
 placeholder.txt
 
 # Secrets
-backend/data/models.json
+.env
+data/models.json
