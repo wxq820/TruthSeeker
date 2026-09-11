@@ -1,7 +1,6 @@
 // Settings page component
 
 import { ModelList } from './ModelList';
-import { GeneralSettings } from './GeneralSettings';
 import { PromptEditor } from './PromptEditor';
 
 export function SettingsPage() {
@@ -13,11 +12,6 @@ export function SettingsPage() {
         {/* Model Queue */}
         <section className="bg-dark-100 rounded-xl border border-dark-500 p-4">
           <ModelList />
-        </section>
-
-        {/* General Settings */}
-        <section className="bg-dark-100 rounded-xl border border-dark-500 p-4">
-          <GeneralSettings />
         </section>
 
         {/* Prompt Editor */}

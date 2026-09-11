@@ -1,8 +1,10 @@
 // 预设厂商 logo 配置
-// simple-icons: https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/{name}.svg
-// 所有 CDN 均已 HTTP 200 + Content-Type: image/svg+xml 或 image/png 验证
-// fallback: GitHub Avatars (PNG) / 官方图床
-
+// 图标来源（均已逐一验证 HTTP 200 + image/*）：
+//   - LobeHub Icons: https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@latest/icons/{name}.svg
+//     （AI 厂商专业图标库，矢量图、品牌准确，color 后缀为品牌色版本）
+//   - simple-icons: https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/{name}.svg
+//   - unavatar.io/github/{org}: 按组织名实时获取 GitHub 头像（补充 LobeHub 缺失的条目）
+//   - 中转站等无品牌条目使用内联 SVG，避免误用其他厂商 logo
 export interface VendorLogo {
   vendor: string;
   name: string;
@@ -10,108 +12,116 @@ export interface VendorLogo {
   fallbackBg: string;
 }
 
+const LOBE = 'https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@latest/icons';
+const SI = 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons';
+const AV = 'https://unavatar.io/github';
+
+// 中转站通用图标（双向箭头），不指向任何真实厂商
+const RELAY_ICON =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3 4 7l4 4'/%3E%3Cpath d='M4 7h16'/%3E%3Cpath d='m16 21 4-4-4-4'/%3E%3Cpath d='M20 17H4'/%3E%3C/svg%3E";
+
 export const VENDOR_LOGOS: VendorLogo[] = [
   // ========== AI 大模型厂商 ==========
   {
     vendor: 'openai',
     name: 'OpenAI',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/openai.svg',
+    logoUrl: `${SI}/openai.svg`,
     fallbackBg: '#10a37f',
   },
   {
     vendor: 'anthropic',
     name: 'Anthropic',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/anthropic.svg',
+    logoUrl: `${SI}/anthropic.svg`,
     fallbackBg: '#c15f3c',
   },
   {
     vendor: 'claude',
     name: 'Claude',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/anthropic.svg',
+    logoUrl: `${LOBE}/claude-color.svg`,
     fallbackBg: '#c15f3c',
   },
   {
     vendor: 'deepseek',
     name: 'DeepSeek',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/deepseek.svg',
+    logoUrl: `${LOBE}/deepseek-color.svg`,
     fallbackBg: '#000000',
   },
   {
     vendor: 'google',
     name: 'Google',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/google.svg',
+    logoUrl: `${SI}/google.svg`,
     fallbackBg: '#4285f4',
   },
   {
     vendor: 'gemini',
     name: 'Gemini',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/google.svg',
+    logoUrl: `${LOBE}/gemini-color.svg`,
     fallbackBg: '#4285f4',
   },
   {
     vendor: 'azure',
     name: 'Azure',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/googlecloud.svg',
+    logoUrl: `${LOBE}/azure-color.svg`,
     fallbackBg: '#0078d4',
   },
   {
     vendor: 'xai',
     name: 'xAI Grok',
-    logoUrl: 'https://avatars.githubusercontent.com/u/148753295',
+    logoUrl: `${LOBE}/xai.svg`,
     fallbackBg: '#f97316',
   },
   {
     vendor: 'grok',
     name: 'Grok',
-    logoUrl: 'https://avatars.githubusercontent.com/u/148753295',
+    logoUrl: `${LOBE}/grok.svg`,
     fallbackBg: '#f97316',
   },
   {
     vendor: 'groq',
     name: 'Groq',
-    logoUrl: 'https://avatars.githubusercontent.com/u/117040106',
+    logoUrl: `${LOBE}/groq.svg`,
     fallbackBg: '#00a0d6',
   },
   {
     vendor: 'mistral',
     name: 'Mistral',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/mistralai.svg',
+    logoUrl: `${LOBE}/mistral-color.svg`,
     fallbackBg: '#000000',
   },
   {
     vendor: 'meta',
     name: 'Meta',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/meta.svg',
+    logoUrl: `${LOBE}/meta-color.svg`,
     fallbackBg: '#0668E1',
   },
   {
     vendor: 'perplexity',
     name: 'Perplexity',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/perplexity.svg',
+    logoUrl: `${LOBE}/perplexity-color.svg`,
     fallbackBg: '#20B5EE',
   },
   {
     vendor: 'cohere',
     name: 'Cohere',
-    logoUrl: 'https://avatars.githubusercontent.com/u/44974362',
+    logoUrl: `${LOBE}/cohere-color.svg`,
     fallbackBg: '#2a6cf6',
   },
   {
     vendor: 'together',
     name: 'Together AI',
-    logoUrl: 'https://avatars.githubusercontent.com/u/106076105',
+    logoUrl: `${LOBE}/together.svg`,
     fallbackBg: '#000000',
   },
   {
     vendor: 'fireworksai',
     name: 'Fireworks AI',
-    logoUrl: 'https://avatars.githubusercontent.com/u/99198208',
+    logoUrl: `${LOBE}/fireworks.svg`,
     fallbackBg: '#f97316',
   },
   {
     vendor: 'fireworks',
     name: 'Fireworks',
-    logoUrl: 'https://avatars.githubusercontent.com/u/99198208',
+    logoUrl: `${LOBE}/fireworks.svg`,
     fallbackBg: '#f97316',
   },
 
@@ -119,49 +129,49 @@ export const VENDOR_LOGOS: VendorLogo[] = [
   {
     vendor: 'dashscope',
     name: '通义千问',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/alibabacloud.svg',
+    logoUrl: `${LOBE}/qwen-color.svg`,
     fallbackBg: '#ff6a00',
   },
   {
     vendor: 'volcengine',
     name: '豆包',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/bytedance.svg',
+    logoUrl: `${LOBE}/doubao-color.svg`,
     fallbackBg: '#fe2c55',
   },
   {
     vendor: 'baidu',
     name: '百度',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/baidu.svg',
+    logoUrl: `${LOBE}/baidu-color.svg`,
     fallbackBg: '#2932e1',
   },
   {
     vendor: 'minimax',
     name: 'MiniMax',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/minimax.svg',
+    logoUrl: `${LOBE}/minimax-color.svg`,
     fallbackBg: '#00d4aa',
   },
   {
     vendor: 'moonshot',
     name: '月之暗面',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/kimi.svg',
+    logoUrl: `${LOBE}/moonshot.svg`,
     fallbackBg: '#5a80f4',
   },
   {
     vendor: 'kimi',
     name: 'Kimi',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/kimi.svg',
+    logoUrl: `${LOBE}/kimi-color.svg`,
     fallbackBg: '#5a80f4',
   },
   {
     vendor: 'zhipu',
     name: '智谱 GLM',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/cohere.svg',
+    logoUrl: `${LOBE}/zhipu-color.svg`,
     fallbackBg: '#3d8bfd',
   },
   {
     vendor: 'baichuan',
     name: '百川智能',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/baidu.svg',
+    logoUrl: `${LOBE}/baichuan-color.svg`,
     fallbackBg: '#2932e1',
   },
 
@@ -169,91 +179,91 @@ export const VENDOR_LOGOS: VendorLogo[] = [
   {
     vendor: 'ollama',
     name: 'Ollama',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/ollama.svg',
+    logoUrl: `${LOBE}/ollama.svg`,
     fallbackBg: '#000000',
   },
   {
     vendor: 'lmstudio',
     name: 'LM Studio',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/lmstudio.svg',
+    logoUrl: `${LOBE}/lmstudio.svg`,
     fallbackBg: '#000000',
   },
   {
     vendor: 'jan',
     name: 'Jan',
-    logoUrl: 'https://avatars.githubusercontent.com/u/61007170',
+    logoUrl: `${AV}/janhq`,
     fallbackBg: '#2dd4bf',
   },
   {
     vendor: 'anythingllm',
     name: 'AnythingLLM',
-    logoUrl: 'https://avatars.githubusercontent.com/u/158171540',
+    logoUrl: `${AV}/Mintplex-Labs`,
     fallbackBg: '#6366f1',
   },
   {
     vendor: 'openwebui',
     name: 'Open WebUI',
-    logoUrl: 'https://avatars.githubusercontent.com/u/148292698',
+    logoUrl: `${LOBE}/openwebui.svg`,
     fallbackBg: '#40c9c6',
   },
   {
     vendor: 'cherrystudio',
     name: 'Cherry Studio',
-    logoUrl: 'https://avatars.githubusercontent.com/u/147695106',
+    logoUrl: `${LOBE}/cherrystudio.svg`,
     fallbackBg: '#f97316',
   },
   {
     vendor: 'lobehub',
     name: 'Lobe Chat',
-    logoUrl: 'https://avatars.githubusercontent.com/u/150741077',
+    logoUrl: `${LOBE}/lobehub.svg`,
     fallbackBg: '#6366f1',
   },
   {
     vendor: 'librechat',
     name: 'LibreChat',
-    logoUrl: 'https://avatars.githubusercontent.com/u/158046807',
+    logoUrl: `${AV}/LibreChat`,
     fallbackBg: '#6366f1',
   },
   {
     vendor: 'chatbox',
     name: 'Chatbox',
-    logoUrl: 'https://avatars.githubusercontent.com/u/158046807',
+    logoUrl: `${AV}/chatboxai`,
     fallbackBg: '#10a37f',
   },
   {
     vendor: 'openchat',
     name: 'OpenChat',
-    logoUrl: 'https://avatars.githubusercontent.com/u/158046807',
+    logoUrl: `${LOBE}/openchat.svg`,
     fallbackBg: '#10a37f',
   },
   {
     vendor: 'nvidia',
     name: 'NVIDIA NIM',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/nvidia.svg',
+    logoUrl: `${LOBE}/nvidia-color.svg`,
     fallbackBg: '#76b900',
   },
   {
     vendor: 'huggingface',
     name: 'Hugging Face',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/huggingface.svg',
+    logoUrl: `${LOBE}/huggingface-color.svg`,
     fallbackBg: '#ffc107',
   },
   {
     vendor: 'replicate',
     name: 'Replicate',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/replicate.svg',
+    logoUrl: `${LOBE}/replicate.svg`,
     fallbackBg: '#000000',
   },
   {
     vendor: 'openrouter',
     name: 'OpenRouter',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/openrouter.svg',
+    logoUrl: `${LOBE}/openrouter.svg`,
     fallbackBg: '#33c6f4',
   },
   {
     vendor: 'poe',
     name: 'Poe',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/poe.svg',
+    logoUrl: `${LOBE}/poe.svg`,
     fallbackBg: '#000000',
   },
 
@@ -261,49 +271,49 @@ export const VENDOR_LOGOS: VendorLogo[] = [
   {
     vendor: 'cursor',
     name: 'Cursor',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/cursor.svg',
+    logoUrl: `${LOBE}/cursor.svg`,
     fallbackBg: '#000000',
   },
   {
     vendor: 'windsurf',
     name: 'Windsurf',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/windsurf.svg',
+    logoUrl: `${LOBE}/windsurf.svg`,
     fallbackBg: '#5a4cf5',
   },
   {
     vendor: 'githubcopilot',
     name: 'GitHub Copilot',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/githubcopilot.svg',
+    logoUrl: `${LOBE}/githubcopilot.svg`,
     fallbackBg: '#000000',
   },
   {
     vendor: 'copilot',
     name: 'Copilot',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/githubcopilot.svg',
+    logoUrl: `${LOBE}/copilot.svg`,
     fallbackBg: '#000000',
   },
   {
     vendor: 'coderabbit',
     name: 'CodeRabbit',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/coderabbit.svg',
+    logoUrl: `${SI}/coderabbit.svg`,
     fallbackBg: '#f97316',
   },
   {
     vendor: 'codestral',
     name: 'Codestral',
-    logoUrl: 'https://avatars.githubusercontent.com/u/158028828',
+    logoUrl: `${AV}/mistralai`,
     fallbackBg: '#24a17b',
   },
   {
     vendor: 'opencode',
     name: 'OpenCode',
-    logoUrl: 'https://avatars.githubusercontent.com/u/76159470',
+    logoUrl: `${LOBE}/opencode.svg`,
     fallbackBg: '#0091ff',
   },
   {
     vendor: 'aider',
     name: 'Aider',
-    logoUrl: 'https://avatars.githubusercontent.com/u/126736154',
+    logoUrl: `${AV}/aider-chat`,
     fallbackBg: '#00d4aa',
   },
 
@@ -311,73 +321,73 @@ export const VENDOR_LOGOS: VendorLogo[] = [
   {
     vendor: 'dify',
     name: 'Dify',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/dify.svg',
+    logoUrl: `${LOBE}/dify.svg`,
     fallbackBg: '#00c7b7',
   },
   {
     vendor: 'fastgpt',
     name: 'FastGPT',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/fastapi.svg',
+    logoUrl: `${LOBE}/fastgpt-color.svg`,
     fallbackBg: '#009688',
   },
   {
     vendor: 'langchain',
     name: 'LangChain',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/langchain.svg',
+    logoUrl: `${LOBE}/langchain.svg`,
     fallbackBg: '#000000',
   },
   {
     vendor: 'llamaindex',
     name: 'LlamaIndex',
-    logoUrl: 'https://avatars.githubusercontent.com/u/150741077',
+    logoUrl: `${LOBE}/llamaindex-color.svg`,
     fallbackBg: '#4f46e5',
   },
   {
     vendor: 'phidata',
     name: 'Phidata',
-    logoUrl: 'https://avatars.githubusercontent.com/u/138446476',
+    logoUrl: `${LOBE}/phidata.svg`,
     fallbackBg: '#3b82f6',
   },
   {
     vendor: 'crewai',
     name: 'CrewAI',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/crewai.svg',
+    logoUrl: `${LOBE}/crewai.svg`,
     fallbackBg: '#000000',
   },
   {
     vendor: 'autogen',
     name: 'AutoGen',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/microsoftazure.svg',
+    logoUrl: `${AV}/FoundationAgents`,
     fallbackBg: '#0078d4',
   },
   {
     vendor: 'metagpt',
     name: 'MetaGPT',
-    logoUrl: 'https://avatars.githubusercontent.com/u/151610652',
+    logoUrl: `${LOBE}/metagpt.svg`,
     fallbackBg: '#f97316',
   },
   {
     vendor: 'ragflow',
     name: 'RAGFlow',
-    logoUrl: 'https://avatars.githubusercontent.com/u/148352267',
+    logoUrl: `${AV}/infiniflow`,
     fallbackBg: '#000000',
   },
   {
     vendor: 'fastapi',
     name: 'FastAPI',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/fastapi.svg',
+    logoUrl: `${SI}/fastapi.svg`,
     fallbackBg: '#009688',
   },
   {
     vendor: 'n8n',
     name: 'n8n',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/n8n.svg',
+    logoUrl: `${LOBE}/n8n.svg`,
     fallbackBg: '#ea4d89',
   },
   {
     vendor: 'make',
     name: 'Make',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/make.svg',
+    logoUrl: `${LOBE}/make.svg`,
     fallbackBg: '#000000',
   },
 
@@ -385,61 +395,61 @@ export const VENDOR_LOGOS: VendorLogo[] = [
   {
     vendor: 'chroma',
     name: 'Chroma',
-    logoUrl: 'https://avatars.githubusercontent.com/u/125426337',
+    logoUrl: `${AV}/chroma-core`,
     fallbackBg: '#f97316',
   },
   {
     vendor: 'chromadb',
     name: 'ChromaDB',
-    logoUrl: 'https://avatars.githubusercontent.com/u/125426337',
+    logoUrl: `${AV}/chroma-core`,
     fallbackBg: '#f97316',
   },
   {
     vendor: 'milvus',
     name: 'Milvus',
-    logoUrl: 'https://avatars.githubusercontent.com/u/124929832',
+    logoUrl: `${AV}/milvus-io`,
     fallbackBg: '#00d4aa',
   },
   {
     vendor: 'zilliz',
     name: 'Zilliz',
-    logoUrl: 'https://avatars.githubusercontent.com/u/124929832',
+    logoUrl: `${AV}/zilliztech`,
     fallbackBg: '#00d4aa',
   },
   {
     vendor: 'weaviate',
     name: 'Weaviate',
-    logoUrl: 'https://avatars.githubusercontent.com/u/141570454',
+    logoUrl: `${AV}/weaviate-io`,
     fallbackBg: '#000000',
   },
   {
     vendor: 'pinecone',
     name: 'Pinecone',
-    logoUrl: 'https://avatars.githubusercontent.com/u/57667799',
+    logoUrl: `${AV}/pinecone-io`,
     fallbackBg: '#f97316',
   },
   {
     vendor: 'typesense',
     name: 'Typesense',
-    logoUrl: 'https://avatars.githubusercontent.com/u/20397373',
+    logoUrl: `${AV}/typesense`,
     fallbackBg: '#000000',
   },
   {
     vendor: 'elasticsearch',
     name: 'Elasticsearch',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/elasticsearch.svg',
+    logoUrl: `${SI}/elasticsearch.svg`,
     fallbackBg: '#005571',
   },
   {
     vendor: 'meilisearch',
     name: 'Meilisearch',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/meilisearch.svg',
+    logoUrl: `${SI}/meilisearch.svg`,
     fallbackBg: '#ff5c00',
   },
   {
     vendor: 'qdrant',
     name: 'Qdrant',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/qdrant.svg',
+    logoUrl: `${SI}/qdrant.svg`,
     fallbackBg: '#000000',
   },
 
@@ -447,25 +457,25 @@ export const VENDOR_LOGOS: VendorLogo[] = [
   {
     vendor: 'siliconflow',
     name: 'SiliconFlow',
-    logoUrl: 'https://avatars.githubusercontent.com/u/108984859',
+    logoUrl: `${AV}/siliconflowai`,
     fallbackBg: '#10b981',
   },
   {
     vendor: 'siliconcloud',
     name: 'SiliconCloud',
-    logoUrl: 'https://avatars.githubusercontent.com/u/108984859',
+    logoUrl: `${AV}/siliconflowai`,
     fallbackBg: '#10b981',
   },
   {
     vendor: 'aijws',
     name: 'AIJWS 中转',
-    logoUrl: 'https://avatars.githubusercontent.com/u/148753295',
+    logoUrl: RELAY_ICON,
     fallbackBg: '#6366f1',
   },
   {
     vendor: 'custom',
     name: '自定义中转',
-    logoUrl: 'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/openrouter.svg',
+    logoUrl: RELAY_ICON,
     fallbackBg: '#6366f1',
   },
 ];
