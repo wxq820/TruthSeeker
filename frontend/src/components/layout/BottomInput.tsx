@@ -1,6 +1,6 @@
 // BottomInput component - Input area at the bottom
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Send, Plus } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
 import { taskApi, conversationApi } from '../../lib/api';
@@ -37,12 +37,12 @@ export function BottomInput() {
   const currentTaskIdRef = useRef<string | null>(null);
 
   // 清理函数引用
-  const cleanupRef = {
+  const cleanupRef = useMemo(() => ({
     stateUnsub: null as (() => void) | null,
     streamUnsub: null as (() => void) | null,
     responseUnsub: null as (() => void) | null,
     roundUnsub: null as (() => void) | null,
-  };
+  }), []);
 
   const enabledModels = modelQueue.filter((m) => m.enable);
 
@@ -55,7 +55,7 @@ export function BottomInput() {
       if (cleanupRef.roundUnsub) cleanupRef.roundUnsub();
       debateWs.disconnect();
     };
-  }, []);
+  }, [cleanupRef]);
 
   const handleSubmit = async () => {
     if (!input.trim() || isLoading) return;

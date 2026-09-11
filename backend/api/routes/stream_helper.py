@@ -3,9 +3,9 @@
 用于实时推送 AI 生成的内容到 WebSocket
 """
 import asyncio
-import httpx
 import json
-from typing import Optional
+
+import httpx
 
 _manager = None
 

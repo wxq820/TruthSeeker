@@ -3,10 +3,11 @@ TruthSeeker 状态枚举定义
 定义了应用的所有可能状态，用于状态机流转控制
 """
 
+from datetime import datetime
 from enum import Enum
 from typing import Optional
+
 from pydantic import BaseModel, Field
-from datetime import datetime
 
 
 class AppState(str, Enum):
@@ -65,18 +66,18 @@ class SessionContext(BaseModel):
     total_models: int = 0
     state: AppState = AppState.INIT
     task_status: TaskStatus = TaskStatus.PENDING
-    
+
     # 用户输入
     user_requirement: str = ""
-    
+
     # 历史记录
     debate_history: list = Field(default_factory=list)
     user_interventions: list = Field(default_factory=list)
-    
+
     # 压缩相关
     compressed_context: Optional[str] = None
     last_compress_round: int = 0
-    
+
     # 断点信息
     last_checkpoint_round: int = 0
     last_checkpoint_model_index: int = 0

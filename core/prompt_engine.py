@@ -6,10 +6,8 @@ Prompt 引擎模块
 import json
 import logging
 import sys
-import os
-from typing import Optional, List, Dict, Any
 from pathlib import Path
-from datetime import datetime
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +66,7 @@ class PromptEngine:
         """重新加载提示词"""
         self.role_templates = {}
         self._load_prompts_from_db()
-    
+
     def build_initiator_prompt(
         self,
         user_requirement: str,
@@ -76,14 +74,14 @@ class PromptEngine:
     ) -> List[Dict[str, str]]:
         """构建立论者 Prompt"""
         template = self.role_templates.get("initiator", {}).get("prompt_template", "")
-        
+
         prompt = template.format(
             user_requirement=user_requirement,
             context_history=f"\n\n【历史上下文】\n{context_history}" if context_history else ""
         )
-        
+
         return [{"role": "user", "content": prompt}]
-    
+
     def build_evolver_prompt(
         self,
         user_requirement: str,
@@ -104,7 +102,7 @@ class PromptEngine:
         )
 
         return [{"role": "user", "content": prompt}]
-    
+
     def build_validator_prompt(
         self,
         user_requirement: str,
@@ -113,23 +111,23 @@ class PromptEngine:
     ) -> List[Dict[str, str]]:
         """构建终审者 Prompt"""
         template = self.role_templates.get("validator", {}).get("prompt_template", "")
-        
+
         prompt = template.format(
             user_requirement=user_requirement,
             debate_history=debate_history,
             user_final_notes=f"\n\n【用户最终意见】\n{user_final_notes}" if user_final_notes else ""
         )
-        
+
         return [{"role": "user", "content": prompt}]
-    
+
     def build_compressor_prompt(self, long_context: str) -> List[Dict[str, str]]:
         """构建上下文压缩 Prompt"""
         template = self.role_templates.get("compressor", {}).get("prompt_template", "")
-        
+
         prompt = template.format(long_context=long_context)
-        
+
         return [{"role": "user", "content": prompt}]
-    
+
     def build_debate_history(
         self,
         responses: List[Dict[str, Any]],
@@ -137,26 +135,26 @@ class PromptEngine:
     ) -> str:
         """
         构建辩论历史摘要
-        
+
         Args:
             responses: 模型响应列表
             include_content: 是否包含完整内容
-        
+
         Returns:
             格式化的辩论历史字符串
         """
         if not responses:
             return ""
-        
+
         history_parts = []
-        
+
         for idx, resp in enumerate(responses):
             role = resp.get("role_display") or resp.get("role", "未知角色")
             model = resp.get("model_name", "")
             content = resp.get("content", "")
             round_num = resp.get("round_num", 0)
             model_idx = resp.get("model_index", 0)
-            
+
             if include_content:
                 history_parts.append(
                     f"【第{round_num}轮 · 模型{ model_idx + 1} · {role}】\n"
@@ -168,30 +166,30 @@ class PromptEngine:
                     f"【第{round_num}轮 · 模型{ model_idx + 1} · {role}】"
                     f"{model}: {content[:200]}..."
                 )
-        
+
         return "\n\n" + "="*60 + "\n\n".join(history_parts)
-    
+
     def build_debate_summary(self, responses: List[Dict[str, Any]]) -> str:
         """
         构建辩论摘要（用于后续轮次，减少 Token）
         """
         if not responses:
             return ""
-        
+
         summary_parts = [f"【辩论摘要 · 共 {len(responses)} 条发言】\n"]
-        
+
         for idx, resp in enumerate(responses):
             role = resp.get("role", "未知角色")
             model = resp.get("model_name", "")
             content = resp.get("content", "")
-            
+
             # 截取前200字作为摘要
             short_content = content[:200] + "..." if len(content) > 200 else content
-            
+
             summary_parts.append(f"{idx+1}. [{role}] {model}: {short_content}")
-        
+
         return "\n".join(summary_parts)
-    
+
     def update_role_prompt(self, role: str, template: str) -> bool:
         """更新角色 Prompt 模板并持久化到数据库"""
         if role not in self.role_templates:
@@ -213,7 +211,7 @@ class PromptEngine:
         except Exception as e:
             logger.error(f"Failed to update prompt for role {role}: {e}")
             return False
-    
+
     def get_role_info(self, role: str) -> Optional[Dict[str, str]]:
         """获取角色信息"""
         return self.role_templates.get(role)

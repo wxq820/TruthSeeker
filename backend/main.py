@@ -3,9 +3,9 @@ TruthSeeker Backend - FastAPI Server
 Multi-Agent 辩论系统的后端 API 服务
 """
 
+from api.routes import conversations, models, prompts, tasks
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from api.routes import tasks, models, conversations, prompts
 
 # 创建 FastAPI 应用
 app = FastAPI(

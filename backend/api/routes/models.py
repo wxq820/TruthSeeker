@@ -3,16 +3,18 @@
 处理模型的添加、更新、删除、验证等操作
 """
 
-import uuid
 import json
 import os
-from typing import Optional, List
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
 
 # 导入核心模块（使用相对路径）
 # models.py is at TruthSeeker/backend/api/routes/models.py → need 4 dirname to reach TruthSeeker/
 import sys
+import uuid
+from typing import List, Optional
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+
 _project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 if _project_root not in sys.path:
     sys.path.insert(0, _project_root)
@@ -223,9 +225,9 @@ async def update_model(model_id: str, update: ModelUpdate):
     """更新模型配置"""
     if model_id not in models_storage:
         raise HTTPException(status_code=404, detail="Model not found")
-    
+
     model = models_storage[model_id]
-    
+
     # 更新非空字段
     if update.vendor is not None:
         model["vendor"] = update.vendor
@@ -241,7 +243,7 @@ async def update_model(model_id: str, update: ModelUpdate):
         model["sort_index"] = update.sort_index
     if update.display_name is not None:
         model["display_name"] = update.display_name if update.display_name.strip() else None
-    
+
     _save_models()
     return model
 
@@ -251,7 +253,7 @@ async def delete_model(model_id: str):
     """删除模型"""
     if model_id not in models_storage:
         raise HTTPException(status_code=404, detail="Model not found")
-    
+
     del models_storage[model_id]
     _save_models()
     return {"success": True, "message": "Model deleted"}
@@ -325,7 +327,6 @@ async def _real_validate(
     import httpx
 
     url, is_openai_compat = _build_chat_endpoint(vendor, base_url)
-    vendor_lower = vendor.lower()
 
     if is_openai_compat:
         headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
@@ -399,11 +400,11 @@ async def toggle_model(model_id: str):
     """切换模型启用状态"""
     if model_id not in models_storage:
         raise HTTPException(status_code=404, detail="Model not found")
-    
+
     model = models_storage[model_id]
     model["enable"] = not model["enable"]
     _save_models()
-    
+
     return {
         "success": True,
         "model_id": model_id,
@@ -441,8 +442,9 @@ class VendorModelsResponse(BaseModel):
 @router.post("/vendor-models", response_model=VendorModelsResponse)
 async def get_vendor_models(request: VendorModelsRequest):
     """从各厂商 API 获取可用模型列表"""
-    import httpx
     import logging
+
+    import httpx
     _log = logging.getLogger("truthseeker.api.models.vendor")
     _log.error(f"[vendor-models] 请求收到: vendor='{request.vendor}', api_key={'有' if request.api_key else '无'}, base_url='{request.base_url}'")
 
@@ -571,7 +573,7 @@ async def get_vendor_models(request: VendorModelsRequest):
                         vendor=vendor_display,
                         models=KNOWN_MODELS["openai"],
                         success=True,
-                        error=f"连接失败，已显示常用模型"
+                        error="连接失败，已显示常用模型"
                     )
 
         elif vendor in ("anthropic", "claude"):

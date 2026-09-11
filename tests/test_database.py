@@ -4,10 +4,12 @@ from datetime import datetime
 
 from utils.state_enum import (
     InterventionAction,
-    ModelResponse as ModelResponseRecord,
     ModelStatus,
     RoleType,
     TaskStatus,
+)
+from utils.state_enum import (
+    ModelResponse as ModelResponseRecord,
 )
 
 

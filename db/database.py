@@ -3,22 +3,22 @@ SQLite 数据库模块
 负责辩论历史记录和断点快照的持久化
 """
 
-import sqlite3
 import json
 import logging
-from pathlib import Path
-from datetime import datetime
-from typing import Optional, List, Dict, Any
+import sqlite3
 from contextlib import contextmanager
+from datetime import datetime
+from pathlib import Path
+from typing import Dict, List, Optional
 
-from utils.state_enum import TaskSummary, TaskStatus, SessionContext, ModelResponse, InterventionRecord
+from utils.state_enum import InterventionRecord, ModelResponse, SessionContext, TaskStatus, TaskSummary
 
 logger = logging.getLogger(__name__)
 
 
 class Database:
     """SQLite 数据库封装"""
-    
+
     def __init__(self, db_path: str = None):
         if db_path is None:
             _project_root = Path(__file__).parent.parent.resolve()
@@ -26,11 +26,11 @@ class Database:
         self.db_path = db_path
         self._ensure_db_dir()
         self._init_database()
-    
+
     def _ensure_db_dir(self):
         """确保数据库目录存在"""
         Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
-    
+
     @contextmanager
     def get_connection(self):
         """获取数据库连接的上下文管理器"""
@@ -45,12 +45,12 @@ class Database:
             raise
         finally:
             conn.close()
-    
+
     def _init_database(self):
         """初始化数据库表结构"""
         with self.get_connection() as conn:
             cursor = conn.cursor()
-            
+
             # 任务表
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS tasks (
@@ -65,7 +65,7 @@ class Database:
                     final_conclusion TEXT
                 )
             """)
-            
+
             # 模型响应表
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS model_responses (
@@ -85,7 +85,7 @@ class Database:
                     FOREIGN KEY (task_id) REFERENCES tasks(task_id)
                 )
             """)
-            
+
             # 用户干预表
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS interventions (
@@ -99,7 +99,7 @@ class Database:
                     FOREIGN KEY (task_id) REFERENCES tasks(task_id)
                 )
             """)
-            
+
             # 断点快照表
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS checkpoints (
@@ -166,25 +166,25 @@ class Database:
 
             # 创建索引
             cursor.execute("""
-                CREATE INDEX IF NOT EXISTS idx_responses_task 
+                CREATE INDEX IF NOT EXISTS idx_responses_task
                 ON model_responses(task_id)
             """)
             cursor.execute("""
-                CREATE INDEX IF NOT EXISTS idx_interventions_task 
+                CREATE INDEX IF NOT EXISTS idx_interventions_task
                 ON interventions(task_id)
             """)
-            
+
             # 数据库迁移：为现有对话表添加 is_pinned 字段（如果不存在）
             cursor.execute("PRAGMA table_info(conversations)")
             columns = [row[1] for row in cursor.fetchall()]
             if 'is_pinned' not in columns:
                 cursor.execute("ALTER TABLE conversations ADD COLUMN is_pinned INTEGER DEFAULT 0")
                 logger.info("Migrated conversations table: added is_pinned column")
-            
+
             logger.info("Database initialized successfully")
-    
+
     # ==================== 任务操作 ====================
-    
+
     def create_task(self, task_id: str, title: str, requirement: str) -> bool:
         """创建新任务"""
         try:
@@ -198,10 +198,10 @@ class Database:
         except Exception as e:
             logger.error(f"Failed to create task: {e}")
             return False
-    
+
     def update_task(
-        self, 
-        task_id: str, 
+        self,
+        task_id: str,
         status: Optional[TaskStatus] = None,
         total_rounds: Optional[int] = None,
         models_used: Optional[int] = None,
@@ -211,7 +211,7 @@ class Database:
         """更新任务状态"""
         updates = []
         params = []
-        
+
         if status:
             updates.append("status = ?")
             params.append(status.value)
@@ -227,12 +227,12 @@ class Database:
         if completed_at:
             updates.append("completed_at = ?")
             params.append(completed_at.isoformat())
-        
+
         if not updates:
             return False
-        
+
         params.append(task_id)
-        
+
         try:
             with self.get_connection() as conn:
                 cursor = conn.cursor()
@@ -244,7 +244,7 @@ class Database:
         except Exception as e:
             logger.error(f"Failed to update task: {e}")
             return False
-    
+
     def delete_task(self, task_id: str) -> bool:
         """删除任务及其所有关联记录（响应、干预、断点）"""
         try:
@@ -268,19 +268,19 @@ class Database:
         except Exception as e:
             logger.error(f"Failed to get task: {e}")
             return None
-    
+
     def get_all_tasks(self, limit: int = 50) -> List[TaskSummary]:
         """获取所有任务摘要"""
         try:
             with self.get_connection() as conn:
                 cursor = conn.cursor()
                 cursor.execute("""
-                    SELECT * FROM tasks 
-                    ORDER BY created_at DESC 
+                    SELECT * FROM tasks
+                    ORDER BY created_at DESC
                     LIMIT ?
                 """, (limit,))
                 rows = cursor.fetchall()
-                
+
                 summaries = []
                 for row in rows:
                     summaries.append(TaskSummary(
@@ -298,16 +298,16 @@ class Database:
         except Exception as e:
             logger.error(f"Failed to get all tasks: {e}")
             return []
-    
+
     # ==================== 模型响应操作 ====================
-    
+
     def save_model_response(self, task_id: str, response: ModelResponse, round_num: int, model_index: int) -> bool:
         """保存模型响应"""
         try:
             with self.get_connection() as conn:
                 cursor = conn.cursor()
                 cursor.execute("""
-                    INSERT INTO model_responses 
+                    INSERT INTO model_responses
                     (task_id, round_num, model_index, model_id, model_name, vendor, role, content, tokens_used, status, error_message, created_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
@@ -328,31 +328,31 @@ class Database:
         except Exception as e:
             logger.error(f"Failed to save model response: {e}")
             return False
-    
+
     def get_task_responses(self, task_id: str) -> List[Dict]:
         """获取任务的所有模型响应"""
         try:
             with self.get_connection() as conn:
                 cursor = conn.cursor()
                 cursor.execute("""
-                    SELECT * FROM model_responses 
-                    WHERE task_id = ? 
+                    SELECT * FROM model_responses
+                    WHERE task_id = ?
                     ORDER BY round_num, model_index
                 """, (task_id,))
                 return [dict(row) for row in cursor.fetchall()]
         except Exception as e:
             logger.error(f"Failed to get task responses: {e}")
             return []
-    
+
     # ==================== 干预记录操作 ====================
-    
+
     def save_intervention(self, task_id: str, record: InterventionRecord) -> bool:
         """保存用户干预记录"""
         try:
             with self.get_connection() as conn:
                 cursor = conn.cursor()
                 cursor.execute("""
-                    INSERT INTO interventions 
+                    INSERT INTO interventions
                     (task_id, round_num, model_index, action, content, created_at)
                     VALUES (?, ?, ?, ?, ?, ?)
                 """, (
@@ -367,34 +367,34 @@ class Database:
         except Exception as e:
             logger.error(f"Failed to save intervention: {e}")
             return False
-    
+
     def get_task_interventions(self, task_id: str) -> List[Dict]:
         """获取任务的所有干预记录"""
         try:
             with self.get_connection() as conn:
                 cursor = conn.cursor()
                 cursor.execute("""
-                    SELECT * FROM interventions 
-                    WHERE task_id = ? 
+                    SELECT * FROM interventions
+                    WHERE task_id = ?
                     ORDER BY round_num, model_index
                 """, (task_id,))
                 return [dict(row) for row in cursor.fetchall()]
         except Exception as e:
             logger.error(f"Failed to get task interventions: {e}")
             return []
-    
+
     # ==================== 断点快照操作 ====================
-    
+
     def save_checkpoint(self, task_id: str, session: SessionContext, debate_history: List[Dict]) -> bool:
         """保存断点快照"""
         try:
             with self.get_connection() as conn:
                 cursor = conn.cursor()
                 now = datetime.now().isoformat()
-                
+
                 # 使用 REPLACE 策略，存在则更新
                 cursor.execute("""
-                    INSERT OR REPLACE INTO checkpoints 
+                    INSERT OR REPLACE INTO checkpoints
                     (task_id, session_context, debate_history, created_at, updated_at)
                     VALUES (?, ?, ?, COALESCE((SELECT created_at FROM checkpoints WHERE task_id = ?), ?), ?)
                 """, (
@@ -409,7 +409,7 @@ class Database:
         except Exception as e:
             logger.error(f"Failed to save checkpoint: {e}")
             return False
-    
+
     def load_checkpoint(self, task_id: str) -> Optional[Dict]:
         """加载断点快照"""
         try:
@@ -421,7 +421,7 @@ class Database:
         except Exception as e:
             logger.error(f"Failed to load checkpoint: {e}")
             return None
-    
+
     def delete_checkpoint(self, task_id: str) -> bool:
         """删除断点快照"""
         try:
@@ -432,7 +432,7 @@ class Database:
         except Exception as e:
             logger.error(f"Failed to delete checkpoint: {e}")
             return False
-    
+
     def get_latest_checkpoint_task_id(self) -> Optional[str]:
         """获取最新断点快照对应的任务 ID"""
         try:

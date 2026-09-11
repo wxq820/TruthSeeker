@@ -3,14 +3,16 @@
 处理对话创建、消息发送、历史加载等操作
 """
 
-import uuid
 import os
-from typing import Optional, List
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
 
 # 添加项目根目录到路径
 import sys
+import uuid
+from typing import List, Optional
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+
 _project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 if _project_root not in sys.path:
     sys.path.insert(0, _project_root)

@@ -6,20 +6,19 @@
 import asyncio
 import json
 import logging
-import uuid
-import sys
 import os
+import sys
+import uuid
 from datetime import datetime
-from typing import Optional, List, AsyncIterator
-from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel
+from typing import List, Optional
 
 # 从 stream_helper 导入 manager 设置函数
 from api.routes.stream_helper import set_manager
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel
 
 # 添加项目根目录到路径
 # tasks.py is at TruthSeeker/backend/api/routes/tasks.py → need 4 dirname to reach TruthSeeker/
-import sys
 _project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 if _project_root not in sys.path:
     sys.path.insert(0, _project_root)
@@ -28,12 +27,16 @@ if _project_root not in sys.path:
 from core.prompt_engine import get_prompt_engine
 from db.database import get_db
 from utils.state_enum import (
-    TaskStatus as DBTaskStatus,
+    InterventionAction,
+    InterventionRecord,
     ModelStatus,
     RoleType,
-    InterventionAction,
+)
+from utils.state_enum import (
     ModelResponse as ModelResponseRecord,
-    InterventionRecord,
+)
+from utils.state_enum import (
+    TaskStatus as DBTaskStatus,
 )
 
 logger = logging.getLogger("truthseeker.tasks")
@@ -85,22 +88,22 @@ class ModelResponse(BaseModel):
 
 class ConnectionManager:
     """WebSocket 连接管理器"""
-    
+
     def __init__(self):
         self.active_connections: dict[str, WebSocket] = {}
-    
+
     async def connect(self, task_id: str, websocket: WebSocket):
         await websocket.accept()
         self.active_connections[task_id] = websocket
-    
+
     def disconnect(self, task_id: str):
         if task_id in self.active_connections:
             del self.active_connections[task_id]
-    
+
     async def send_message(self, task_id: str, message: dict):
         if task_id in self.active_connections:
             await self.active_connections[task_id].send_json(message)
-    
+
     async def broadcast(self, message: dict):
         for connection in self.active_connections.values():
             await connection.send_json(message)
@@ -140,7 +143,7 @@ async def create_task(task: TaskCreate):
     """创建新的辩论任务"""
     task_id = str(uuid.uuid4())[:8]
     title = task.title or task.requirement[:30] + "..."
-    
+
     # 创建任务记录
     task_record = {
         "task_id": task_id,
@@ -153,7 +156,7 @@ async def create_task(task: TaskCreate):
         "created_at": datetime.now().isoformat(),
         "updated_at": datetime.now().isoformat()
     }
-    
+
     tasks_storage[task_id] = task_record
 
     # 持久化任务记录
@@ -195,13 +198,13 @@ async def get_task_status(task_id: str):
     """获取任务状态"""
     if task_id not in tasks_storage:
         raise HTTPException(status_code=404, detail="Task not found")
-    
+
     task = tasks_storage[task_id]
     state = task.get("state", "INIT")
     current_round = task.get("current_round", 0)
     target_rounds = task.get("target_rounds", 3)
     model_ids = task.get("model_ids", [])
-    
+
     # 计算进度
     if state == "ALL_FINISH":
         progress = 100.0
@@ -209,7 +212,7 @@ async def get_task_status(task_id: str):
         progress = 0.0
     else:
         progress = min(95.0, (current_round / target_rounds) * 100)
-    
+
     return TaskStatus(
         task_id=task_id,
         state=state,
@@ -228,12 +231,12 @@ async def start_task(task_id: str):
     """启动辩论任务"""
     if task_id not in tasks_storage:
         raise HTTPException(status_code=404, detail="Task not found")
-    
+
     task = tasks_storage[task_id]
     task["state"] = "MODEL_GENERATING"
     task["updated_at"] = datetime.now().isoformat()
     _db_persist("update_task(RUNNING)", get_db().update_task, task_id, status=DBTaskStatus.RUNNING)
-    
+
     # 通过 WebSocket 通知客户端
     await manager.send_message(task_id, {
         "type": "state_change",
@@ -241,10 +244,10 @@ async def start_task(task_id: str):
         "new_state": "MODEL_GENERATING",
         "task_id": task_id
     })
-    
+
     # 启动后台辩论流程
     asyncio.create_task(run_debate(task_id))
-    
+
     return {"success": True, "message": "Task started"}
 
 
@@ -253,30 +256,30 @@ async def interrupt_task(task_id: str, interrupt: TaskInterrupt):
     """用户干预任务"""
     if task_id not in tasks_storage:
         raise HTTPException(status_code=404, detail="Task not found")
-    
+
     task = tasks_storage[task_id]
-    
+
     # 验证 action
     valid_actions = ["CONTINUE", "MODIFY", "STOP"]
     if interrupt.action not in valid_actions:
         raise HTTPException(status_code=400, detail=f"Invalid action. Must be one of {valid_actions}")
-    
+
     if interrupt.action == "MODIFY" and not interrupt.content:
         raise HTTPException(status_code=400, detail="Content is required for MODIFY action")
-    
+
     # 处理干预
     task["last_interrupt"] = {
         "action": interrupt.action,
         "content": interrupt.content,
         "timestamp": datetime.now().isoformat()
     }
-    
+
     await manager.send_message(task_id, {
         "type": "intervention_acknowledged",
         "action": interrupt.action,
         "task_id": task_id
     })
-    
+
     return {"success": True, "message": f"Action '{interrupt.action}' acknowledged"}
 
 
@@ -344,7 +347,7 @@ async def delete_task(task_id: str):
 async def websocket_endpoint(websocket: WebSocket, task_id: str):
     """WebSocket 连接端点"""
     await manager.connect(task_id, websocket)
-    
+
     try:
         # 如果任务存在，发送当前状态
         if task_id in tasks_storage:
@@ -353,15 +356,15 @@ async def websocket_endpoint(websocket: WebSocket, task_id: str):
                 "task_id": task_id,
                 "state": tasks_storage[task_id].get("state", "INIT")
             })
-        
+
         while True:
             # 接收客户端消息
             data = await websocket.receive_json()
-            
+
             # 处理心跳
             if data.get("type") == "ping":
                 await websocket.send_json({"type": "pong"})
-            
+
             # 处理获取状态请求
             elif data.get("type") == "get_status" and task_id in tasks_storage:
                 task = tasks_storage[task_id]
@@ -371,7 +374,7 @@ async def websocket_endpoint(websocket: WebSocket, task_id: str):
                     "state": task.get("state", "INIT"),
                     "current_round": task.get("current_round", 0)
                 })
-                
+
     except WebSocketDisconnect:
         manager.disconnect(task_id)
 
@@ -416,10 +419,10 @@ async def run_debate(task_id: str):
             "task_id": task_id
         })
         return
-    
+
     # 按 sort_index 排序
     enabled_models.sort(key=lambda x: x.get("sort_index", 0))
-    
+
     # 构建模型队列
     model_queue = [
         {
@@ -433,17 +436,17 @@ async def run_debate(task_id: str):
         }
         for m in enabled_models
     ]
-    
+
     # 存储模型队列
     task["model_queue"] = model_queue
-    
+
     # 辩论历史
     responses = []
-    
+
     try:
         for round_num in range(1, task["target_rounds"] + 1):
             task["current_round"] = round_num
-            
+
             # 通知客户端当前轮次
             await manager.send_message(task_id, {
                 "type": "state_change",
@@ -453,7 +456,7 @@ async def run_debate(task_id: str):
                 "task_id": task_id
             })
             task["state"] = "MODEL_GENERATING"
-            
+
             # 遍历模型
             for model_idx, model_info in enumerate(model_queue):
                 task["current_model_index"] = model_idx
@@ -557,9 +560,9 @@ async def run_debate(task_id: str):
                     "is_error": is_error,
                     "task_id": task_id
                 })
-                
+
                 await asyncio.sleep(0.5)
-            
+
             # 轮次完成，等待用户干预
             task["state"] = "WAITING_USER"
             await manager.send_message(task_id, {
@@ -569,11 +572,11 @@ async def run_debate(task_id: str):
                 "current_round": round_num,
                 "task_id": task_id
             })
-            
+
             # 等待用户干预 - 轮询 last_interrupt 直到用户操作
             while True:
                 await asyncio.sleep(0.5)  # 每 500ms 检查一次
-                
+
                 if task.get("last_interrupt"):
                     interrupt = task["last_interrupt"]
                     action = interrupt.get("action", "CONTINUE")
@@ -614,14 +617,14 @@ async def run_debate(task_id: str):
                         # 将修改内容注入到下一轮的 evolver prompt 中
                         task["pending_user_modify"] = user_modify_content
                     # 继续 (CONTINUE) - 用户点击了继续按钮
-                    
+
                     task["last_interrupt"] = None
                     break  # 退出等待循环，进入下一轮
-                
+
                 # 如果是最后一轮且没有更多轮次，直接生成总结
                 if round_num == task["target_rounds"]:
                     break  # 退出等待循环，生成总结
-            
+
             # 如果是最后一轮，生成总结
             if round_num == task["target_rounds"]:
                 task["state"] = "MODEL_GENERATING"
@@ -632,14 +635,14 @@ async def run_debate(task_id: str):
                     user_requirement=task["requirement"],
                     debate_history=debate_history
                 )
-                
+
                 final_report = await _call_model(validator_model, summary_messages)
                 task["final_report"] = final_report
                 task["state"] = "ALL_FINISH"
                 _db_persist("update_task(COMPLETED)", get_db().update_task,
                             task_id, status=DBTaskStatus.COMPLETED, total_rounds=task["target_rounds"],
                             final_conclusion=final_report, completed_at=datetime.now())
-                
+
                 await manager.send_message(task_id, {
                     "type": "state_change",
                     "old_state": "MODEL_GENERATING",
@@ -647,7 +650,7 @@ async def run_debate(task_id: str):
                     "final_report": final_report,
                     "task_id": task_id
                 })
-    
+
     except Exception as e:
         task["state"] = "ERROR"
         task["error"] = str(e)
@@ -662,15 +665,15 @@ async def run_debate(task_id: str):
 async def _call_model(model_info: dict, messages: list) -> str:
     """调用 AI 模型"""
     import httpx
-    
+
     vendor = model_info.get("vendor", "").lower()
     model_name = model_info.get("model_name", "")
     api_key = model_info.get("api_key", "")
     base_url = model_info.get("base_url", "")
-    
+
     if not api_key:
         return f"[错误] {model_info.get('model_name', '未知模型')} 的 API Key 未设置，请在设置中配置"
-    
+
     try:
         if vendor in ("openai", "deepseek", "groq"):
             # OpenAI 兼容接口
@@ -691,17 +694,17 @@ async def _call_model(model_info: dict, messages: list) -> str:
                 "temperature": 0.7,
                 "max_tokens": 4096
             }
-            
+
             async with httpx.AsyncClient(timeout=120) as client:
                 response = await client.post(url, headers=headers, json=payload)
-                
+
                 if response.status_code == 200:
                     data = response.json()
                     return data["choices"][0]["message"]["content"]
                 else:
                     error_msg = response.text[:200] if response.text else f"HTTP {response.status_code}"
                     return f"[调用失败] {error_msg}"
-        
+
         elif vendor in ("anthropic", "claude"):
             # Anthropic Claude 接口
             # 从 messages 中提取 system 和 content
@@ -747,7 +750,7 @@ async def _call_model(model_info: dict, messages: list) -> str:
                     "temperature": 0.7,
                     "max_tokens": 4096
                 }
-            
+
             async with httpx.AsyncClient(timeout=120) as client:
                 response = await client.post(url, headers=headers, json=payload)
 
@@ -763,7 +766,7 @@ async def _call_model(model_info: dict, messages: list) -> str:
                 else:
                     error_msg = response.text[:200] if response.text else f"HTTP {response.status_code}"
                     return f"[调用失败] {error_msg}"
-        
+
         elif vendor in ("dashscope", "ali"):
             # 阿里通义千问
             url = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
@@ -777,17 +780,17 @@ async def _call_model(model_info: dict, messages: list) -> str:
                 "temperature": 0.7,
                 "max_tokens": 4096
             }
-            
+
             async with httpx.AsyncClient(timeout=120) as client:
                 response = await client.post(url, headers=headers, json=payload)
-                
+
                 if response.status_code == 200:
                     data = response.json()
                     return data["choices"][0]["message"]["content"]
                 else:
                     error_msg = response.text[:200] if response.text else f"HTTP {response.status_code}"
                     return f"[调用失败] {error_msg}"
-        
+
         elif vendor in ("volcengine", "douyin"):
             # 火山引擎豆包
             base_url = base_url or "https://ark.cn-beijing.volces.com/api/v3"
@@ -817,11 +820,11 @@ async def _call_model(model_info: dict, messages: list) -> str:
             return f"[错误] 不支持的厂商: {vendor}"
 
     except httpx.TimeoutException:
-        return f"[错误] 请求超时，请检查网络连接或增加超时时间"
+        return "[错误] 请求超时，请检查网络连接或增加超时时间"
     except json.JSONDecodeError:
-        return f"[错误] API 返回了非 JSON 格式的响应，请检查 API 地址、API Key 是否正确"
+        return "[错误] API 返回了非 JSON 格式的响应，请检查 API 地址、API Key 是否正确"
     except Exception as e:
         err_str = str(e)
         if "Expecting value" in err_str or "JSONDecodeError" in err_str:
-            return f"[错误] API 返回了非 JSON 格式的响应，请检查 API 地址、API Key 是否正确"
+            return "[错误] API 返回了非 JSON 格式的响应，请检查 API 地址、API Key 是否正确"
         return f"[错误] {err_str[:200]}"
