@@ -281,10 +281,6 @@ export function ConfigPanel() {
   const queryClient = useQueryClient();
   const { rightPanelOpen, toggleRightPanel, modelQueue, setModelQueue, debateRounds, setDebateRounds } = useAppStore();
 
-  // 辩论设置
-  const [temperature, setTemperature] = useState(70);
-  const [maxTokens, setMaxTokens] = useState(2048);
-
   // 拖动排序状态
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -292,16 +288,6 @@ export function ConfigPanel() {
 
   // 辩论轮数提示
   const roundLabels = ['', '1 轮（快速）', '2 轮', '3 轮（推荐）', '4 轮', '5 轮（完整）'];
-
-  // 温度提示
-  const tempLabels: string[] = [];
-  for (let i = 0; i <= 100; i += 10) {
-    if (i === 0) tempLabels.push('0 - 精确');
-    else if (i === 50) tempLabels.push('0.5 - 平衡');
-    else if (i === 90) tempLabels.push('0.9 - 创造');
-    else if (i === 100) tempLabels.push('1.0 - 随机');
-    else tempLabels.push('');
-  }
 
   // Fetch models: 单一数据源由 React Query 管理
   // staleTime: 0 避免 5min 缓存导致拿不到最新数据
@@ -437,46 +423,6 @@ export function ConfigPanel() {
               tooltipLabels={roundLabels}
               allowCustom={true}
               customPlaceholder="输入轮数"
-            />
-          </div>
-        </section>
-
-        {/* Generation Parameters */}
-        <section>
-          <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">
-            生成参数
-          </h4>
-          <div className="space-y-4">
-            {/* 温度说明 */}
-            <div className="p-2 bg-dark-300/50 rounded-lg text-xs text-gray-500">
-              <p className="text-gray-400 font-medium mb-1">温度</p>
-              <p>控制输出的随机性。较低值更确定，较高值更有创意。</p>
-            </div>
-            <SliderWithTooltip
-              label="温度"
-              min={0}
-              max={100}
-              value={temperature}
-              onChange={setTemperature}
-              unit=""
-              tooltipLabels={tempLabels}
-            />
-
-            {/* 最大 Tokens 说明 */}
-            <div className="p-2 bg-dark-300/50 rounded-lg text-xs text-gray-500">
-              <p className="text-gray-400 font-medium mb-1">最大 Tokens</p>
-              <p>限制单次回复的最大长度（1 Token ≈ 0.75 个汉字）。</p>
-            </div>
-            <SliderWithTooltip
-              label="最大 Tokens"
-              min={512}
-              max={4096}
-              step={256}
-              value={maxTokens}
-              onChange={setMaxTokens}
-              unit=" T"
-              allowCustom={true}
-              customPlaceholder="输入 Token 数"
             />
           </div>
         </section>

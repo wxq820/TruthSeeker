@@ -7,6 +7,7 @@ import json
 import logging
 
 import httpx
+from api.routes.debate_defaults import MAX_TOKENS, TEMPERATURE
 
 logger = logging.getLogger("truthseeker.stream")
 
@@ -51,7 +52,7 @@ async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
         base = base + "/v1"
     url = f"{base}/chat/completions"
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
-    payload = {"model": model_name, "messages": messages, "temperature": 0.7, "max_tokens": 4096, "stream": True}
+    payload = {"model": model_name, "messages": messages, "temperature": TEMPERATURE, "max_tokens": MAX_TOKENS, "stream": True}
     logger.info(f"流式请求: url={url}, model={model_name}")
     accumulated_content = ""
     try:

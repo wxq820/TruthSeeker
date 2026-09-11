@@ -382,6 +382,7 @@ async def websocket_endpoint(websocket: WebSocket, task_id: str):
 # ============== 后台辩论流程 ==============
 
 # 导入 models API 的存储
+from api.routes.debate_defaults import MAX_TOKENS, TEMPERATURE
 from api.routes.models import models_storage
 from api.routes.stream_helper import _stream_model
 
@@ -686,8 +687,8 @@ async def _call_model(model_info: dict, messages: list) -> str:
             payload = {
                 "model": model_name,
                 "messages": messages,
-                "temperature": 0.7,
-                "max_tokens": 4096
+                "temperature": TEMPERATURE,
+                "max_tokens": MAX_TOKENS
             }
 
             async with httpx.AsyncClient(timeout=120) as client:
@@ -727,8 +728,8 @@ async def _call_model(model_info: dict, messages: list) -> str:
                 payload = {
                     "model": model_name,
                     "messages": messages,  # 保留原始格式（可能包含 system）
-                    "temperature": 0.7,
-                    "max_tokens": 4096
+                    "temperature": TEMPERATURE,
+                    "max_tokens": MAX_TOKENS
                 }
             else:
                 # 原生 Anthropic API
@@ -742,8 +743,8 @@ async def _call_model(model_info: dict, messages: list) -> str:
                     "model": model_name,
                     "messages": user_messages,
                     "system": system_prompt,
-                    "temperature": 0.7,
-                    "max_tokens": 4096
+                    "temperature": TEMPERATURE,
+                    "max_tokens": MAX_TOKENS
                 }
 
             async with httpx.AsyncClient(timeout=120) as client:
@@ -772,8 +773,8 @@ async def _call_model(model_info: dict, messages: list) -> str:
             payload = {
                 "model": model_name,
                 "messages": messages,
-                "temperature": 0.7,
-                "max_tokens": 4096
+                "temperature": TEMPERATURE,
+                "max_tokens": MAX_TOKENS
             }
 
             async with httpx.AsyncClient(timeout=120) as client:
@@ -797,8 +798,8 @@ async def _call_model(model_info: dict, messages: list) -> str:
             payload = {
                 "model": model_name,
                 "messages": messages,
-                "temperature": 0.7,
-                "max_tokens": 4096
+                "temperature": TEMPERATURE,
+                "max_tokens": MAX_TOKENS
             }
 
             async with httpx.AsyncClient(timeout=120) as client:
