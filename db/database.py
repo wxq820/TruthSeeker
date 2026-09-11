@@ -245,6 +245,18 @@ class Database:
             logger.error(f"Failed to update task: {e}")
             return False
     
+    def delete_task(self, task_id: str) -> bool:
+        """删除任务及其所有关联记录（响应、干预、断点）"""
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                for table in ("model_responses", "interventions", "checkpoints", "tasks"):
+                    cursor.execute(f"DELETE FROM {table} WHERE task_id = ?", (task_id,))
+            return True
+        except Exception as e:
+            logger.error(f"Failed to delete task: {e}")
+            return False
+
     def get_task(self, task_id: str) -> Optional[Dict]:
         """获取任务详情"""
         try:

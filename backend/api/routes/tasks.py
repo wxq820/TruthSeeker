@@ -5,6 +5,7 @@
 
 import asyncio
 import json
+import logging
 import uuid
 import sys
 import os
@@ -25,6 +26,17 @@ if _project_root not in sys.path:
 
 # 延迟导入核心模块
 from core.prompt_engine import get_prompt_engine
+from db.database import get_db
+from utils.state_enum import (
+    TaskStatus as DBTaskStatus,
+    ModelStatus,
+    RoleType,
+    InterventionAction,
+    ModelResponse as ModelResponseRecord,
+    InterventionRecord,
+)
+
+logger = logging.getLogger("truthseeker.tasks")
 
 router = APIRouter()
 
@@ -100,8 +112,25 @@ set_manager(manager)
 
 # ============== 任务状态存储 ==============
 
-# 内存中的任务状态（生产环境应使用 Redis 或数据库）
+# 内存中的运行时状态（辩论进行中的轮次/干预信号），持久化在 SQLite
 tasks_storage: dict[str, dict] = {}
+
+# role 英文标识 → 中文显示名（数据库 model_responses.role 存的是英文标识）
+ROLE_DISPLAY = {
+    RoleType.INITIATOR.value: "立论者",
+    RoleType.EVOLVER.value: "审查进化者",
+    RoleType.VALIDATOR.value: "终审者",
+    RoleType.COMPRESSOR.value: "压缩器",
+}
+
+
+def _db_persist(label: str, fn, *args, **kwargs):
+    """持久化辅助：DB 写入失败只记日志，不中断辩论流程"""
+    try:
+        if not fn(*args, **kwargs):
+            logger.warning(f"[DB] {label} 返回失败")
+    except Exception as e:
+        logger.error(f"[DB] {label} 异常: {e}")
 
 
 # ============== API 端点 ==============
@@ -126,7 +155,13 @@ async def create_task(task: TaskCreate):
     }
     
     tasks_storage[task_id] = task_record
-    
+
+    # 持久化任务记录
+    db = get_db()
+    if db.create_task(task_id, title, task.requirement):
+        _db_persist("update_task(total_rounds/models_used)", db.update_task,
+                    task_id, total_rounds=task.target_rounds, models_used=len(task_record["model_ids"]))
+
     return {
         "success": True,
         "task_id": task_id,
@@ -136,11 +171,23 @@ async def create_task(task: TaskCreate):
 
 @router.get("/{task_id}", response_model=dict)
 async def get_task(task_id: str):
-    """获取任务详情"""
-    if task_id not in tasks_storage:
-        raise HTTPException(status_code=404, detail="Task not found")
-    
-    return tasks_storage[task_id]
+    """获取任务详情（内存优先，重启后回退数据库）"""
+    if task_id in tasks_storage:
+        return tasks_storage[task_id]
+
+    row = get_db().get_task(task_id)
+    if row:
+        return {
+            "task_id": row["task_id"],
+            "title": row["title"],
+            "requirement": row["requirement"],
+            "state": row["status"],
+            "total_rounds": row["total_rounds"],
+            "final_report": row["final_conclusion"],
+            "created_at": row["created_at"],
+            "completed_at": row["completed_at"],
+        }
+    raise HTTPException(status_code=404, detail="Task not found")
 
 
 @router.get("/{task_id}/status", response_model=TaskStatus)
@@ -185,6 +232,7 @@ async def start_task(task_id: str):
     task = tasks_storage[task_id]
     task["state"] = "MODEL_GENERATING"
     task["updated_at"] = datetime.now().isoformat()
+    _db_persist("update_task(RUNNING)", get_db().update_task, task_id, status=DBTaskStatus.RUNNING)
     
     # 通过 WebSocket 通知客户端
     await manager.send_message(task_id, {
@@ -234,28 +282,59 @@ async def interrupt_task(task_id: str, interrupt: TaskInterrupt):
 
 @router.get("/{task_id}/responses")
 async def get_responses(task_id: str):
-    """获取辩论响应历史"""
-    if task_id not in tasks_storage:
+    """获取辩论响应历史（数据库优先，保证重启后可查）"""
+    rows = get_db().get_task_responses(task_id)
+    if rows:
+        return [
+            {
+                "model_id": row["model_id"],
+                "model_name": row["model_name"],
+                "vendor": row["vendor"],
+                "role": row["role"],
+                "role_display": ROLE_DISPLAY.get(row["role"], row["role"]),
+                "content": row["content"],
+                "round_num": row["round_num"],
+                "model_index": row["model_index"],
+                "timestamp": row["created_at"],
+            }
+            for row in rows
+        ]
+
+    task = tasks_storage.get(task_id)
+    if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
-    
     return task.get("responses", [])
 
 
 @router.get("")
 async def list_tasks():
-    """获取所有任务列表"""
-    return list(tasks_storage.values())
+    """获取所有任务列表（数据库记录 + 运行中任务）"""
+    db = get_db()
+    result = {}
+    for summary in db.get_all_tasks():
+        result[summary.task_id] = {
+            "task_id": summary.task_id,
+            "title": summary.title,
+            "requirement": summary.requirement_preview,
+            "state": summary.status.value,
+            "total_rounds": summary.total_rounds,
+            "final_report": summary.final_conclusion,
+            "created_at": summary.created_at.isoformat(),
+            "completed_at": summary.completed_at.isoformat() if summary.completed_at else None,
+        }
+    # 运行中的任务以内存实时状态为准
+    for task_id, task in tasks_storage.items():
+        result[task_id] = {**result.get(task_id, {}), **task}
+    return list(result.values())
 
 
 @router.delete("/{task_id}")
 async def delete_task(task_id: str):
     """删除任务"""
-    if task_id not in tasks_storage:
-        raise HTTPException(status_code=404, detail="Task not found")
-    
-    del tasks_storage[task_id]
+    tasks_storage.pop(task_id, None)
     manager.disconnect(task_id)
-    
+    _db_persist("delete_task", get_db().delete_task, task_id)
+
     return {"success": True, "message": "Task deleted"}
 
 
@@ -434,6 +513,7 @@ async def run_debate(task_id: str):
                 content = await _stream_model(task_id, model_info, messages)
 
                 # 保存响应
+                is_error = content.startswith("[错误]") or content.startswith("[调用失败]")
                 response_data = {
                     "model_id": model_info["id"],
                     "model_name": model_info.get("model_name", ""),
@@ -448,6 +528,23 @@ async def run_debate(task_id: str):
                 responses.append(response_data)
                 task["responses"] = responses
 
+                _db_persist(
+                    f"save_model_response(task={task_id}, round={round_num}, model={model_info['id']})",
+                    get_db().save_model_response,
+                    task_id,
+                    ModelResponseRecord(
+                        model_id=model_info["id"],
+                        model_name=model_info.get("model_name", ""),
+                        vendor=model_info.get("vendor", ""),
+                        role=RoleType(role),
+                        content=content,
+                        status=ModelStatus.FAILED if is_error else ModelStatus.SUCCESS,
+                        error_message=content[:200] if is_error else None,
+                    ),
+                    round_num,
+                    model_idx,
+                )
+
                 # 通知流式完成（model_response 触发前端合并到同一 bubble）
                 await manager.send_message(task_id, {
                     "type": "model_response",
@@ -457,7 +554,7 @@ async def run_debate(task_id: str):
                     "vendor": model_info.get("vendor", ""),
                     "role": role_display,
                     "content": content,
-                    "is_error": content.startswith("[错误]") or content.startswith("[调用失败]"),
+                    "is_error": is_error,
                     "task_id": task_id
                 })
                 
@@ -480,9 +577,24 @@ async def run_debate(task_id: str):
                 if task.get("last_interrupt"):
                     interrupt = task["last_interrupt"]
                     action = interrupt.get("action", "CONTINUE")
-                    
+
+                    # 干预记录落库
+                    _db_persist(
+                        f"save_intervention(task={task_id}, round={round_num}, action={action})",
+                        get_db().save_intervention,
+                        task_id,
+                        InterventionRecord(
+                            round=round_num,
+                            model_index=task.get("current_model_index", 0),
+                            action=InterventionAction(action),
+                            content=interrupt.get("content"),
+                        ),
+                    )
+
                     if action == "STOP":
                         task["state"] = "ALL_FINISH"
+                        _db_persist("update_task(CANCELLED)", get_db().update_task,
+                                    task_id, status=DBTaskStatus.CANCELLED, completed_at=datetime.now())
                         await manager.send_message(task_id, {
                             "type": "state_change",
                             "old_state": "WAITING_USER",
@@ -524,6 +636,9 @@ async def run_debate(task_id: str):
                 final_report = await _call_model(validator_model, summary_messages)
                 task["final_report"] = final_report
                 task["state"] = "ALL_FINISH"
+                _db_persist("update_task(COMPLETED)", get_db().update_task,
+                            task_id, status=DBTaskStatus.COMPLETED, total_rounds=task["target_rounds"],
+                            final_conclusion=final_report, completed_at=datetime.now())
                 
                 await manager.send_message(task_id, {
                     "type": "state_change",
@@ -536,6 +651,7 @@ async def run_debate(task_id: str):
     except Exception as e:
         task["state"] = "ERROR"
         task["error"] = str(e)
+        _db_persist("update_task(FAILED)", get_db().update_task, task_id, status=DBTaskStatus.FAILED)
         await manager.send_message(task_id, {
             "type": "error",
             "error": str(e),
