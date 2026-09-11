@@ -1,7 +1,7 @@
 // Model configuration modal
 
 import { useState, useEffect } from 'react';
-import { X, RefreshCw, Check, Loader2, Eye, EyeOff, Image } from 'lucide-react';
+import { X, RefreshCw, Check, Loader2, Eye, EyeOff } from 'lucide-react';
 import { modelApi } from '../../lib/api';
 import { LogoSettings } from './LogoSettings';
 import type { Model } from '../../types';
@@ -195,9 +195,6 @@ export function ModelConfigModal({ model, isOpen, onClose, onSave }: ModelConfig
     setSuccess('');
 
     try {
-      const payload = model?.id
-        ? { vendor, model_name: modelName, display_name: displayName || undefined, api_key: apiKey || undefined, base_url: baseUrl || undefined }
-        : { vendor, model_name: modelName, display_name: displayName || undefined, api_key: apiKey || undefined, base_url: baseUrl || undefined, enable: true, sort_index: 0 };
       if (model?.id) {
         // Update existing model
         await modelApi.update(model.id, {

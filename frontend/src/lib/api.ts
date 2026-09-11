@@ -1,11 +1,14 @@
 // API client for TruthSeeker backend
 
-import type { 
-  CreateTaskRequest, 
-  InterruptRequest, 
+import type {
+  CreateTaskRequest,
+  InterruptRequest,
   Model,
   TaskStatus,
-  Conversation 
+  Conversation,
+  ConversationMessage,
+  CreateConversationRequest,
+  SendMessageRequest
 } from '../types';
 
 const API_BASE = '/api';
@@ -167,6 +170,12 @@ export const conversationApi = {
     fetchJson<ConversationMessage>(
       `${API_BASE}/conversations/messages/${msgId}`,
       { method: 'PUT', body: JSON.stringify({ content }) }
+    ),
+
+  autoTitle: (convId: string) =>
+    fetchJson<{ updated: boolean; title: string }>(
+      `${API_BASE}/conversations/${convId}/auto-title`,
+      { method: 'POST' }
     ),
 };
 

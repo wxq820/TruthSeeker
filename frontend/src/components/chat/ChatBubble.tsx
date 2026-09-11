@@ -29,8 +29,6 @@ export function ChatBubble({ message }: ChatBubbleProps) {
     return preset?.logoUrl || null;
   };
 
-  // AI 消息类型
-  const isAiMessage = ['ai', 'response', 'streaming', 'generating'].includes(message.type);
   const vendor = message.vendor;
   const logoSrc = getLogoSrc(vendor);
 

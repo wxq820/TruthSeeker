@@ -1,7 +1,7 @@
 // Logo 上传组件 - 支持用户自定义厂商 logo
 
 import { useState, useRef } from 'react';
-import { Upload, X, Image } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
 import { VENDOR_LOGOS, getVendorLogo } from '../../lib/vendorLogos';
 
@@ -10,7 +10,7 @@ interface LogoSettingsProps {
   onClose?: () => void;
 }
 
-export function LogoSettings({ vendor, onClose }: LogoSettingsProps) {
+export function LogoSettings({ vendor }: LogoSettingsProps) {
   const { customVendorLogos, setCustomVendorLogo, removeCustomVendorLogo } = useAppStore();
   const [previewUrl, setPreviewUrl] = useState<string | null>(customVendorLogos[vendor] || null);
   const [isDragging, setIsDragging] = useState(false);

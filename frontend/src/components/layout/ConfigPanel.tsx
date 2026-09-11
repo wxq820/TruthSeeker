@@ -1,6 +1,6 @@
 // ConfigPanel component - Right configuration panel
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { X, GripVertical } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
 import { modelApi } from '../../lib/api';
@@ -209,7 +209,6 @@ interface DraggableModelItemProps {
 function DraggableModelItem({
   model,
   index,
-  totalEnabled,
   onToggle,
   onDragStart,
   onDragOver,

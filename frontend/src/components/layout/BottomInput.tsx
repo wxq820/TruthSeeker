@@ -20,6 +20,7 @@ export function BottomInput() {
     createConversation,
     selectConversation,
     markConversationUsed,
+    updateConversation,
     inputTemplate,
     setInputTemplate,
   } = useAppStore();
@@ -88,6 +89,13 @@ export function BottomInput() {
         content: text,
         sender: 'user',
       }).catch(console.error);
+
+      // 首条消息后异步生成更好的对话标题（失败静默保留截断标题）
+      conversationApi.autoTitle(convId)
+        .then((res) => {
+          if (res.updated) updateConversation(convId, { title: res.title });
+        })
+        .catch(() => {});
 
       const targetRounds = debateRounds;
 
@@ -168,13 +176,22 @@ export function BottomInput() {
       cleanupRef.roundUnsub = debateWs.onMessage((msg) => {
         if (msg.type === 'state_change' && typeof msg.current_round === 'number') {
           pendingRound = msg.current_round;
-          setTaskStatus(prev => ({
-            ...prev,
+          const prev = useAppStore.getState().taskStatus;
+          setTaskStatus({
+            ...(prev ?? {
+              task_id: currentTaskIdRef.current ?? '',
+              state: 'MODEL_GENERATING' as AppState,
+              current_round: 0,
+              current_model_index: 0,
+              target_rounds: targetRounds,
+              total_models: enabledModels.length,
+              progress_percent: 0,
+            }),
             current_round: msg.current_round as number,
-            progress_percent: prev.target_rounds > 0 
-              ? Math.round((msg.current_round as number / prev.target_rounds) * 100)
+            progress_percent: targetRounds > 0
+              ? Math.round((msg.current_round as number / targetRounds) * 100)
               : (msg.new_state === 'ALL_FINISH' ? 100 : 0),
-          }));
+          });
         }
       });
 

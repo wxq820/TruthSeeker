@@ -43,7 +43,7 @@ interface AppStore {
   setDebateRounds: (rounds: number) => void;
 
   // Conversation Actions
-  createConversation: (title: string, preview?: string) => string;
+  createConversation: (title: string, preview?: string) => Promise<string>;
   selectConversation: (id: string | null) => void;
   markConversationUsed: () => void;
   resetCurrentConversation: () => void;

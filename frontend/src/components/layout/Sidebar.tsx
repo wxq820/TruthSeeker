@@ -84,7 +84,6 @@ export function Sidebar() {
     conversations,
     currentConversationId,
     selectConversation,
-    deleteConversation,
     createConversation,
     setCurrentPage,
     setConversations,
@@ -113,8 +112,7 @@ export function Sidebar() {
       resetCurrentConversation();
     } else {
       // 创建新对话
-      const id = createConversation('新对话', '');
-      selectConversation(id);
+      createConversation('新对话', '').then((id) => selectConversation(id));
     }
     setCurrentPage('chat');
   };

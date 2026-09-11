@@ -9,7 +9,7 @@ interface DropdownMenuProps {
   align?: 'left' | 'right';
 }
 
-export function DropdownMenu({ trigger, children, align = 'right' }: DropdownMenuProps) {
+export function DropdownMenu({ children, align = 'right' }: DropdownMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -28,10 +28,6 @@ export function DropdownMenu({ trigger, children, align = 'right' }: DropdownMen
     };
   }, [isOpen]);
 
-  const handleItemClick = (callback?: () => void) => {
-    callback?.();
-    setIsOpen(false);
-  };
 
   return (
     <div className="relative" ref={menuRef}>

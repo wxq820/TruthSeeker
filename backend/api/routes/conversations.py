@@ -53,6 +53,11 @@ class ConversationResponse(BaseModel):
     updated_at: str
 
 
+class AutoTitleResponse(BaseModel):
+    updated: bool
+    title: str
+
+
 class MessageResponse(BaseModel):
     id: str
     conversation_id: str
@@ -151,6 +156,52 @@ async def get_conversation(conv_id: str):
     if not conv:
         raise HTTPException(status_code=404, detail="Conversation not found")
     return ConversationResponse(**conv)
+
+
+@router.post("/{conv_id}/auto-title", response_model=AutoTitleResponse)
+async def auto_title_conversation(conv_id: str):
+    """用第一个启用模型根据首条用户消息生成对话标题（失败静默保留原标题）"""
+    db = get_db()
+    conv = db.get_conversation(conv_id)
+    if not conv:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    messages = db.get_conversation_messages(conv_id)
+    first_user = next((m for m in messages if m.get("role") == "user"), None)
+    if not first_user:
+        return AutoTitleResponse(updated=False, title=conv["title"])
+
+    # 选排序最靠前的启用模型
+    from api.routes.models import models_storage
+    enabled = sorted(
+        (m for m in models_storage.values() if m.get("enable")),
+        key=lambda m: m.get("sort_index") or 0,
+    )
+    if not enabled:
+        return AutoTitleResponse(updated=False, title=conv["title"])
+
+    model = {
+        "id": enabled[0]["id"],
+        "vendor": enabled[0].get("vendor", ""),
+        "model_name": enabled[0].get("model_name", ""),
+        "api_key": enabled[0].get("api_key", ""),
+        "base_url": enabled[0].get("base_url", ""),
+    }
+
+    from api.routes.tasks import _call_model
+    text = first_user["content"][:500]
+    raw = await _call_model(model, [{
+        "role": "user",
+        "content": f"为下面的用户问题生成一个不超过16个字的简短标题。直接输出标题本身，不要引号、句号或任何解释。\n\n{text}",
+    }])
+
+    title = raw.strip().strip('"“”「」').replace("\n", " ")
+    if not title or title.startswith("[错误]") or title.startswith("[调用失败]"):
+        return AutoTitleResponse(updated=False, title=conv["title"])
+
+    title = title[:30]
+    db.update_conversation(conv_id, title=title)
+    return AutoTitleResponse(updated=True, title=title)
 
 
 @router.put("/{conv_id}", response_model=ConversationResponse)
