@@ -290,7 +290,7 @@ async def reorder_models(payload: dict):
 @router.post("/validate", response_model=ModelValidateResponse)
 async def validate_model(request: ModelValidateRequest):
     """验证 API Key 是否有效"""
-    # 实际验证逻辑应该调用 model_gateway
+    # TODO: 实际验证逻辑应该真实调用模型接口（参考 stream_helper 的实现）
     # 这里做一个简单的模拟验证
     
     if not request.api_key:
