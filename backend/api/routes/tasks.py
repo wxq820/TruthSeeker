@@ -388,9 +388,7 @@ from api.routes.stream_helper import _stream_model
 
 async def run_debate(task_id: str):
     """后台运行辩论流程 - 真实 AI 模型调用"""
-    import logging
-    _log = logging.getLogger("truthseeker.debate")
-    _log.error(f"[DEBATE-START] task_id={task_id}")
+    logger.info(f"辩论开始: task_id={task_id}")
 
     if task_id not in tasks_storage:
         return
@@ -400,9 +398,6 @@ async def run_debate(task_id: str):
 
     # 获取启用的模型 - 从 models API 存储
     model_ids = task.get("model_ids", [])
-    _log.error(f"[DEBATE-MODELS] task.model_ids={model_ids}")
-    _log.error(f"[DEBATE-MODELS] models_storage keys={list(models_storage.keys())}")
-    _log.error(f"[DEBATE-MODELS] models_storage enabled: {[(k, v.get('enable')) for k, v in models_storage.items()]}")
 
     if not model_ids:
         # 使用所有启用的模型
@@ -410,7 +405,7 @@ async def run_debate(task_id: str):
     else:
         enabled_models = [models_storage[mid] for mid in model_ids if mid in models_storage and models_storage[mid].get("enable", False)]
 
-    _log.error(f"[DEBATE-MODELS] 最终启用的模型数量: {len(enabled_models)}, 模型: {[(m.get('id'), m.get('model_name'), m.get('enable')) for m in enabled_models]}")
+    logger.debug(f"启用模型 {len(enabled_models)} 个: {[m.get('id') for m in enabled_models]}")
 
     if not enabled_models:
         await manager.send_message(task_id, {

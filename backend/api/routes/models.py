@@ -4,6 +4,7 @@
 """
 
 import json
+import logging
 import os
 
 # 导入核心模块（使用相对路径）
@@ -18,6 +19,8 @@ from pydantic import BaseModel
 _project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 if _project_root not in sys.path:
     sys.path.insert(0, _project_root)
+
+logger = logging.getLogger("truthseeker.api.models")
 
 router = APIRouter()
 
@@ -442,11 +445,9 @@ class VendorModelsResponse(BaseModel):
 @router.post("/vendor-models", response_model=VendorModelsResponse)
 async def get_vendor_models(request: VendorModelsRequest):
     """从各厂商 API 获取可用模型列表"""
-    import logging
-
     import httpx
-    _log = logging.getLogger("truthseeker.api.models.vendor")
-    _log.error(f"[vendor-models] 请求收到: vendor='{request.vendor}', api_key={'有' if request.api_key else '无'}, base_url='{request.base_url}'")
+
+    logger.info(f"获取厂商模型列表: vendor='{request.vendor}', base_url='{request.base_url}'")
 
     vendor = request.vendor.lower()
     api_key = request.api_key
@@ -518,21 +519,21 @@ async def get_vendor_models(request: VendorModelsRequest):
                     f"{base_url_stripped}/api/models",
                 ]
                 headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-                _log.error(f"[DEBUG-VM] >>> Custom代理模式, 尝试端点: {endpoints}")
+                logger.debug(f"自定义代理模式, 尝试端点: {endpoints}")
 
                 for endpoint in endpoints:
                     try:
                         async with httpx.AsyncClient(timeout=15) as client:
                             response = await client.get(endpoint, headers=headers)
-                            _log.error(f"[DEBUG-VM] 端点 {endpoint} -> {response.status_code}")
+                            logger.debug(f"端点 {endpoint} -> {response.status_code}")
                             if response.status_code == 200:
                                 data = response.json()
                                 models = [m["id"] for m in data.get("data", [])]
-                                _log.error(f"[DEBUG-VM] 成功获取 {len(models)} 个模型 from {endpoint}")
+                                logger.debug(f"从 {endpoint} 获取 {len(models)} 个模型")
                                 return VendorModelsResponse(vendor=vendor_display, models=models, success=True,
                                                            error=f"已获取 {len(models)} 个模型")
                     except Exception as e:
-                        _log.error(f"[DEBUG-VM] 端点 {endpoint} 异常: {e}")
+                        logger.warning(f"端点 {endpoint} 异常: {e}")
                         continue
 
                 # 所有端点都失败
@@ -546,11 +547,11 @@ async def get_vendor_models(request: VendorModelsRequest):
                 # 官方 OpenAI
                 url = f"{base_url or 'https://api.openai.com/v1'}/models"
                 headers = {"Authorization": f"Bearer {api_key}"}
-                _log.error(f"[DEBUG-VM] >>> OpenAI官方模式, url={url}")
+                logger.debug(f"OpenAI 官方模式, url={url}")
                 try:
                     async with httpx.AsyncClient(timeout=15) as client:
                         response = await client.get(url, headers=headers)
-                        _log.error(f"[DEBUG-VM] 响应: {response.status_code}")
+                        logger.debug(f"响应: {response.status_code}")
                         if response.status_code == 200:
                             data = response.json()
                             all_ids = [m["id"] for m in data.get("data", [])]
@@ -568,7 +569,7 @@ async def get_vendor_models(request: VendorModelsRequest):
                                 error=f"API 返回 {response.status_code}，已显示常用模型"
                             )
                 except Exception as e:
-                    _log.error(f"[DEBUG-VM] 异常: {e}")
+                    logger.warning(f"请求异常: {e}")
                     return VendorModelsResponse(
                         vendor=vendor_display,
                         models=KNOWN_MODELS["openai"],
@@ -587,21 +588,21 @@ async def get_vendor_models(request: VendorModelsRequest):
                     f"{base_url_stripped}/api/models",
                 ]
                 headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-                _log.error(f"[DEBUG-VM] Anthropic自定义模式, 尝试端点: {endpoints}")
+                logger.debug(f"Anthropic 自定义模式, 尝试端点: {endpoints}")
 
                 for endpoint in endpoints:
                     try:
                         async with httpx.AsyncClient(timeout=15) as client:
                             response = await client.get(endpoint, headers=headers)
-                            _log.error(f"[DEBUG-VM] Anthropic端点 {endpoint} -> {response.status_code}")
+                            logger.debug(f"Anthropic 端点 {endpoint} -> {response.status_code}")
                             if response.status_code == 200:
                                 data = response.json()
                                 models = [m["id"] for m in data.get("data", [])]
-                                _log.error(f"[DEBUG-VM] Anthropic成功获取 {len(models)} 个模型")
+                                logger.debug(f"Anthropic 获取 {len(models)} 个模型")
                                 return VendorModelsResponse(vendor=vendor_display, models=models, success=True,
                                                            error=f"已获取 {len(models)} 个模型")
                     except Exception as e:
-                        _log.error(f"[DEBUG-VM] Anthropic端点 {endpoint} 异常: {e}")
+                        logger.warning(f"Anthropic 端点 {endpoint} 异常: {e}")
                         continue
 
                 # 中转站失败，返回常用模型
@@ -715,7 +716,7 @@ async def get_vendor_models(request: VendorModelsRequest):
             ]
 
             headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-            _log.error(f"[vendor-models] custom vendor: base={base}, api_key={'已提供' if api_key else '未提供'}, endpoints={endpoints}")
+            logger.debug(f"自定义厂商: base={base}, endpoints={endpoints}")
 
             # 尝试多个端点
             models = []
@@ -724,11 +725,11 @@ async def get_vendor_models(request: VendorModelsRequest):
 
             for endpoint in endpoints:
                 tried_endpoints.append(endpoint)
-                _log.error(f"[vendor-models] 尝试端点: {endpoint}")
+                logger.debug(f"尝试端点: {endpoint}")
                 try:
                     async with httpx.AsyncClient(timeout=15) as client:
                         response = await client.get(endpoint, headers=headers)
-                        _log.error(f"[vendor-models] {endpoint} -> {response.status_code}, body: {response.text[:300]}")
+                        logger.debug(f"{endpoint} -> {response.status_code}")
                         if response.status_code == 200:
                             data = response.json()
                             # 尝试多种响应格式
@@ -740,21 +741,21 @@ async def get_vendor_models(request: VendorModelsRequest):
                                 models = [m.get("id") or m.get("name") for m in data.get("data", []) if m.get("id") or m.get("name")]
 
                             if models:
-                                _log.error(f"[vendor-models] 成功获取 {len(models)} 个模型")
+                                logger.debug(f"成功获取 {len(models)} 个模型")
                                 return VendorModelsResponse(vendor="自定义", models=models, success=True,
                                                            error=f"已获取 {len(models)} 个模型（{endpoint}）")
                         else:
                             last_error = f"HTTP {response.status_code}"
                 except httpx.TimeoutException:
                     last_error = "连接超时"
-                    _log.error(f"[vendor-models] {endpoint} 超时")
+                    logger.warning(f"{endpoint} 超时")
                 except Exception as e:
                     last_error = str(e)[:30]
-                    _log.error(f"[vendor-models] {endpoint} 异常: {e}")
+                    logger.warning(f"{endpoint} 异常: {e}")
 
             # 所有端点都失败
             tried_str = "、".join([ep.replace(base, "") for ep in tried_endpoints])
-            _log.error(f"[vendor-models] 所有端点失败: {last_error}")
+            logger.warning(f"所有端点失败: {last_error}")
             return VendorModelsResponse(vendor="自定义", models=[], success=False,
                                        error=f"端点 {tried_str} 均无法访问（{last_error}），请手动输入模型名称")
 

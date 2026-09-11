@@ -22,7 +22,7 @@ class DebateWebSocket {
       this.ws = new WebSocket(wsUrl);
 
       this.ws.onopen = () => {
-        console.log('[WS] Connected to task:', taskId);
+        console.debug('[WS] Connected to task:', taskId);
         this.reconnectAttempts = 0;
         this.startPing();
         resolve();
@@ -36,7 +36,6 @@ class DebateWebSocket {
             return;
           }
           const data: WsMessage = JSON.parse(event.data);
-          console.log('[WS] Received:', data.type, data);
           this.handlers.forEach((handler) => handler(data));
         } catch (e) {
           console.error('[WS] Failed to parse message:', e, 'Raw data:', event.data?.slice?.(0, 200));
@@ -49,7 +48,7 @@ class DebateWebSocket {
       };
 
       this.ws.onclose = () => {
-        console.log('[WS] Disconnected');
+        console.debug('[WS] Disconnected');
         this.stopPing();
         this.attemptReconnect();
       };
@@ -104,7 +103,7 @@ class DebateWebSocket {
       this.taskId
     ) {
       this.reconnectAttempts++;
-      console.log(
+      console.debug(
         `[WS] Attempting reconnect (${this.reconnectAttempts}/${this.maxReconnectAttempts})...`
       );
       

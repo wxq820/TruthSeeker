@@ -122,13 +122,7 @@ export function BottomInput() {
       addMessage({ type: 'generating', content: '正在思考...', role: 'ai' });
 
       // 先注册订阅,再连接 WebSocket,最后启动任务
-      // #region agent debug log
-      console.log('[DEBUG] Registering streaming subscription...');
-      // #endregion
       cleanupRef.streamUnsub = onStreaming((content: string, _taskId: string, vendor?: string, modelName?: string) => {
-        // #region agent debug log
-        console.log('[DEBUG-STREAM]', { content: content.slice(0, 100), vendor, modelName });
-        // #endregion
         const { chatMessages } = useAppStore.getState();
         const lastMsg = chatMessages[chatMessages.length - 1];
         if (lastMsg && (lastMsg.type === 'streaming' || lastMsg.type === 'generating')) {

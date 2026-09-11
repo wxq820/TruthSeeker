@@ -14,7 +14,6 @@ import type {
 const API_BASE = '/api';
 
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
-  console.log('[API]', options?.method || 'GET', url, options?.body || '');
   const response = await fetch(url, {
     ...options,
     headers: {
@@ -22,13 +21,9 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
       ...options?.headers,
     },
   });
-  
-  const text = await response.text().catch(() => '');
-  if (options?.method === 'PUT' || options?.method === 'POST') {
-    console.log('[API] response status:', response.status, 'body:', text.slice(0, 200));
-  }
-  
+
   if (!response.ok) {
+    const text = await response.text().catch(() => '');
     let errorMsg;
     try {
       errorMsg = JSON.parse(text)?.detail || `HTTP ${response.status}`;
@@ -37,7 +32,8 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
     }
     throw new Error(errorMsg);
   }
-  
+
+  const text = await response.text();
   if (!text.trim()) {
     return {} as T;
   }

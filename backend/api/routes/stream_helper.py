@@ -4,8 +4,11 @@
 """
 import asyncio
 import json
+import logging
 
 import httpx
+
+logger = logging.getLogger("truthseeker.stream")
 
 _manager = None
 
@@ -14,10 +17,6 @@ def set_manager(manager):
     _manager = manager
 
 async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
-    import logging
-    _log = logging.getLogger("truthseeker.stream")
-    _debug_log = logging.getLogger("truthseeker.debug")
-    _debug_log.error("[DEBUG] _stream_model ENTER")
     vendor = model_info.get("vendor", "unknown")
     if isinstance(vendor, bool):
         vendor = "unknown"
@@ -30,7 +29,7 @@ async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
         model_name = str(model_name)
     api_key = model_info.get("api_key", "") or ""
     base_url = model_info.get("base_url", "") or ""
-    _debug_log.error(f"[DEBUG] vendor={vendor}, model={model_name}")
+    logger.debug(f"流式调用: vendor={vendor}, model={model_name}")
     if not api_key:
         error_msg = f"[错误] {model_name} 的 API Key 未设置"
         if _manager:
@@ -53,12 +52,12 @@ async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
     url = f"{base}/chat/completions"
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     payload = {"model": model_name, "messages": messages, "temperature": 0.7, "max_tokens": 4096, "stream": True}
-    _log.error(f"[STREAM] 请求: url={url}, model={model_name}")
+    logger.info(f"流式请求: url={url}, model={model_name}")
     accumulated_content = ""
     try:
         async with httpx.AsyncClient(timeout=120) as client:
             async with client.stream("POST", url, headers=headers, json=payload) as response:
-                _log.error(f"[STREAM] HTTP {response.status_code}")
+                logger.debug(f"流式响应: HTTP {response.status_code}")
                 if response.status_code != 200:
                     error_text = await response.text()
                     error_msg = f"[调用失败] HTTP {response.status_code}: {error_text[:200]}"
@@ -92,8 +91,7 @@ async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
             await _manager.send_message(task_id, {"type": "stream_end"})
         return error_msg
     except Exception as e:
-        _debug_log.error(f"[DEBUG] Stream Exception: {type(e).__name__}: {str(e)[:200]}")
-        _debug_log.error("[DEBUG] 尝试 fallback 到非流式调用...")
+        logger.warning(f"流式调用异常，尝试 fallback 到非流式: {type(e).__name__}: {str(e)[:200]}")
         try:
             from api.routes.tasks import _call_model
             result = await _call_model(model_info, messages)
@@ -111,7 +109,7 @@ async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
                 await _manager.send_message(task_id, {"type": "stream_end"})
             return result
         except Exception as fallback_error:
-            _debug_log.error(f"[DEBUG] Fallback 也失败了: {fallback_error}")
+            logger.error(f"非流式 fallback 也失败: {fallback_error}")
             error_msg = f"[错误] {str(e)[:100]} (fallback: {str(fallback_error)[:50]})"
             if _manager:
                 await _manager.send_message(task_id, {"type": "streaming", "content": error_msg, "is_error": True, "vendor": vendor, "model_name": model_name})
