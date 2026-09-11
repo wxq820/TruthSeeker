@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { Search, Plus, Settings, History, Bot, Pin, PinOff, Pencil, Trash2 } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
-import { conversationApi } from '../../lib/api';
+import { conversationApi, modelApi } from '../../lib/api';
 import { DropdownMenu, DropdownMenuItem } from '../ui/DropdownMenu';
 
 function ConversationItem({ conversation }: { conversation: ReturnType<typeof useAppStore.getState>['conversations'][0] }) {
@@ -91,6 +91,7 @@ export function Sidebar() {
     resetCurrentConversation,
     chatMessages,
     currentConversationUsed,
+    modelQueue,
   } = useAppStore();
 
   // 启动时从后端加载对话列表
@@ -105,6 +106,13 @@ export function Sidebar() {
       })));
     }).catch(console.error);
   }, [setConversations]);
+
+  // 模型列表尚未加载时拉取一次（右面板/设置页打开前 store 里是空的）
+  useEffect(() => {
+    if (modelQueue.length === 0) {
+      modelApi.list().then((models) => useAppStore.getState().setModelQueue(models)).catch(console.error);
+    }
+  }, [modelQueue.length]);
 
   const handleNewChat = () => {
     if (currentConversationId && !currentConversationUsed && chatMessages.length === 0) {
@@ -197,7 +205,9 @@ export function Sidebar() {
 
       {/* Model Status */}
       <div className="px-3 py-2 border-t border-dark-500">
-        <p className="text-xs text-gray-500">2/4 模型已启用</p>
+        <p className="text-xs text-gray-500">
+          {modelQueue.filter((m) => m.enable).length}/{modelQueue.length} 模型已启用
+        </p>
       </div>
     </div>
   );
