@@ -287,30 +287,110 @@ async def reorder_models(payload: dict):
     return sorted(models_storage.values(), key=lambda m: (m.get("sort_index") or 0, m.get("id", "")))
 
 
+def _build_chat_endpoint(vendor: str, base_url: Optional[str]) -> tuple[Optional[str], bool]:
+    """根据厂商和 base_url 拼出 chat completions 端点。
+
+    返回 (url, is_openai_compat)：is_openai_compat 决定请求/响应格式。
+    """
+    vendor = vendor.lower()
+    base = (base_url or "").rstrip("/")
+
+    if vendor in ("anthropic", "claude"):
+        if base and base not in ("https://api.anthropic.com",):
+            # 中转站走 OpenAI 兼容格式
+            if not base.endswith("/v1"):
+                base += "/v1"
+            return f"{base}/chat/completions", True
+        return "https://api.anthropic.com/v1/messages", False
+
+    if vendor in ("dashscope", "ali"):
+        return "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions", True
+
+    if vendor in ("volcengine", "douyin"):
+        base = base or "https://ark.cn-beijing.volces.com/api/v3"
+        return f"{base}/chat/completions", True
+
+    # openai / deepseek / groq 及其他 OpenAI 兼容厂商
+    if not base:
+        base = "https://api.openai.com/v1"
+    elif not base.endswith("/v1"):
+        base += "/v1"
+    return f"{base}/chat/completions", True
+
+
+async def _real_validate(
+    vendor: str, model_name: str, api_key: str, base_url: Optional[str]
+) -> ModelValidateResponse:
+    """真实调用一次最小请求（max_tokens=1）验证 key + base_url + 模型名"""
+    import httpx
+
+    url, is_openai_compat = _build_chat_endpoint(vendor, base_url)
+    vendor_lower = vendor.lower()
+
+    if is_openai_compat:
+        headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+        payload = {
+            "model": model_name,
+            "messages": [{"role": "user", "content": "hi"}],
+            "max_tokens": 1,
+        }
+    else:
+        headers = {
+            "x-api-key": api_key,
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+        }
+        payload = {
+            "model": model_name,
+            "messages": [{"role": "user", "content": "hi"}],
+            "max_tokens": 1,
+        }
+
+    try:
+        async with httpx.AsyncClient(timeout=30) as client:
+            response = await client.post(url, headers=headers, json=payload)
+
+        if response.status_code == 200:
+            return ModelValidateResponse(
+                valid=True,
+                message="API Key 验证成功",
+                model_name=model_name,
+            )
+
+        detail = (response.text or "").strip()
+        try:
+            err = response.json().get("error", {})
+            detail = err.get("message", "") if isinstance(err, dict) else str(err)
+        except Exception:
+            pass
+        detail = (detail or response.text or f"HTTP {response.status_code}")[:200]
+
+        if response.status_code in (401, 403):
+            return ModelValidateResponse(valid=False, message=f"API Key 无效或无权限：{detail}", model_name=model_name)
+        if response.status_code == 404:
+            return ModelValidateResponse(valid=False, message=f"接口地址或模型不存在，请检查 Base URL 和模型名：{detail}", model_name=model_name)
+        if response.status_code == 429:
+            # 能触发限流说明 key 有效
+            return ModelValidateResponse(valid=True, message="API Key 有效（当前触发限流）", model_name=model_name)
+        return ModelValidateResponse(valid=False, message=f"验证失败（HTTP {response.status_code}）：{detail}", model_name=model_name)
+
+    except httpx.TimeoutException:
+        return ModelValidateResponse(valid=False, message="请求超时，请检查网络连接或 Base URL", model_name=model_name)
+    except Exception as e:
+        return ModelValidateResponse(valid=False, message=f"连接失败：{str(e)[:200]}", model_name=model_name)
+
+
 @router.post("/validate", response_model=ModelValidateResponse)
 async def validate_model(request: ModelValidateRequest):
-    """验证 API Key 是否有效"""
-    # TODO: 实际验证逻辑应该真实调用模型接口（参考 stream_helper 的实现）
-    # 这里做一个简单的模拟验证
-    
+    """验证模型配置：真实调用一次最小请求检查 Key / Base URL / 模型名"""
     if not request.api_key:
         return ModelValidateResponse(
             valid=False,
             message="API Key 不能为空"
         )
-    
-    # 简单验证：检查 key 格式
-    if len(request.api_key) < 10:
-        return ModelValidateResponse(
-            valid=False,
-            message="API Key 格式不正确"
-        )
-    
-    # 模拟验证成功
-    return ModelValidateResponse(
-        valid=True,
-        message="API Key 验证成功",
-        model_name=request.model_name
+
+    return await _real_validate(
+        request.vendor, request.model_name, request.api_key, request.base_url
     )
 
 
