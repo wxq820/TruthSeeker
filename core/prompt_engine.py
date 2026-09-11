@@ -151,7 +151,7 @@ class PromptEngine:
         history_parts = []
         
         for idx, resp in enumerate(responses):
-            role = resp.get("role", "未知角色")
+            role = resp.get("role_display") or resp.get("role", "未知角色")
             model = resp.get("model_name", "")
             content = resp.get("content", "")
             round_num = resp.get("round_num", 0)
@@ -193,26 +193,26 @@ class PromptEngine:
         return "\n".join(summary_parts)
     
     def update_role_prompt(self, role: str, template: str) -> bool:
-        """更新角色 Prompt 模板"""
-        if role in self.role_templates:
-            self.role_templates[role]["prompt_template"] = template
-            self._save_prompts()
-            logger.info(f"Updated prompt for role: {role}")
-            return True
-        return False
-    
-    def _save_prompts(self):
-        """保存提示词到文件"""
+        """更新角色 Prompt 模板并持久化到数据库"""
+        if role not in self.role_templates:
+            return False
         try:
-            path = Path(self.prompts_path)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump({"roles": self.role_templates}, f, ensure_ascii=False, indent=2)
-            
-            logger.info("Prompts saved successfully")
+            from db.database import get_db
+            db = get_db()
+            for p in db.get_all_prompts():
+                if p["role"] == role:
+                    ok = db.save_prompt(p["id"], role, p["name"], p.get("description", ""), template)
+                    if not ok:
+                        logger.error(f"Failed to persist prompt for role: {role}")
+                        return False
+                    self.role_templates[role]["prompt_template"] = template
+                    logger.info(f"Updated prompt for role: {role}")
+                    return True
+            logger.warning(f"No prompt record found in database for role: {role}")
+            return False
         except Exception as e:
-            logger.error(f"Failed to save prompts: {e}")
+            logger.error(f"Failed to update prompt for role {role}: {e}")
+            return False
     
     def get_role_info(self, role: str) -> Optional[Dict[str, str]]:
         """获取角色信息"""
