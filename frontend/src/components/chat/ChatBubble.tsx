@@ -31,10 +31,12 @@ export function ChatBubble({ message }: ChatBubbleProps) {
 
   const vendor = message.vendor;
   const logoSrc = getLogoSrc(vendor);
+  // 发言者名称：优先显示具体模型名（如 gpt-6-astra），缺失时回退到厂商名
+  const senderName = message.model_name || vendor;
 
   const renderAiBubble = (content: React.ReactNode) => (
-    <div className="flex justify-start">
-      {/* Logo 区域 */}
+    <div className="flex justify-start items-start">
+      {/* Logo 区域：顶部与发言者名字齐平 */}
       <div className="flex-shrink-0 w-8 h-8 mr-2">
         {logoSrc ? (
           <img
@@ -51,8 +53,13 @@ export function ChatBubble({ message }: ChatBubbleProps) {
           </div>
         )}
       </div>
-      {/* 消息内容 */}
-      {content}
+      {/* 名字 + 消息内容（企业微信群聊样式） */}
+      <div className="min-w-0">
+        {senderName && (
+          <p className="text-xs text-gray-400 mb-1 leading-tight">{senderName}</p>
+        )}
+        {content}
+      </div>
     </div>
   );
 
