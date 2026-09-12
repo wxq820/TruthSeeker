@@ -72,7 +72,7 @@ export function PromptEditor() {
 
   const tabs = [
     { key: 'initiator', label: '立论者' },
-    { key: 'evolver', label: '进化者' },
+    { key: 'evolver', label: '辩驳者' },
     { key: 'validator', label: '终审者' },
     { key: 'compressor', label: '压缩器' },
   ];

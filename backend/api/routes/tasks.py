@@ -121,7 +121,7 @@ tasks_storage: dict[str, dict] = {}
 # role 英文标识 → 中文显示名（数据库 model_responses.role 存的是英文标识）
 ROLE_DISPLAY = {
     RoleType.INITIATOR.value: "立论者",
-    RoleType.EVOLVER.value: "审查进化者",
+    RoleType.EVOLVER.value: "辩驳者",
     RoleType.VALIDATOR.value: "终审者",
     RoleType.COMPRESSOR.value: "压缩器",
 }
@@ -438,10 +438,15 @@ async def run_debate(task_id: str):
 
     # 辩论历史
     responses = []
+    # 用户最近一次追加意见，最终记入终审报告
+    user_notes_for_report = ""
 
     try:
         for round_num in range(1, task["target_rounds"] + 1):
             task["current_round"] = round_num
+
+            # 本轮生效的用户追加意见（上一轮末 MODIFY 注入，本轮所有辩驳者可见）
+            current_modify = task.pop("pending_user_modify", "") or ""
 
             # 通知客户端当前轮次
             await manager.send_message(task_id, {
@@ -458,28 +463,16 @@ async def run_debate(task_id: str):
                 task["current_model_index"] = model_idx
                 task["current_model_name"] = model_info.get("model_name", "")
 
-                # 确定角色
-                # 规则：
-                # - 第1轮：第一个模型 = initiator (立论者), 最后一个模型 = validator (终审者)
-                # - 第2轮及以后：所有模型都是 evolver (审查进化者)
-                # - 整个流程结束后：额外生成 validator 总结（最后一轮最后一个模型后）
-                total = len(model_queue)
-
-                if round_num == 1:
-                    # 第一轮：第一个模型是 initiator, 最后一个模型是 validator
-                    if model_idx == 0:
-                        role = "initiator"
-                        role_display = "立论者"
-                    elif model_idx == total - 1:
-                        role = "validator"
-                        role_display = "终审者"
-                    else:
-                        role = "evolver"
-                        role_display = "审查进化者"
+                # 角色规则：
+                # - 第1轮第1个模型 = initiator (立论者)，其余全部 = evolver (辩驳者)
+                # - 第2轮及以后：所有模型都是辩驳者，针对上一篇发言核查与反驳
+                # - 全部轮次结束后：队列末位模型额外生成终审报告（不算一轮）
+                if round_num == 1 and model_idx == 0:
+                    role = "initiator"
+                    role_display = "立论者"
                 else:
-                    # 第二轮及以后：所有模型都是 evolver
                     role = "evolver"
-                    role_display = "审查进化者"
+                    role_display = "辩驳者"
 
                 task["current_role"] = role_display
 
@@ -489,23 +482,15 @@ async def run_debate(task_id: str):
                         user_requirement=task["requirement"],
                         context_history=""
                     )
-                elif role == "evolver":
+                else:  # evolver 辩驳者
                     last_resp = responses[-1] if responses else None
                     previous_role = last_resp.get("role_display", "立论者") if last_resp else "立论者"
                     previous_content = last_resp.get("content", "") if last_resp else ""
-                    # 获取用户的修改内容（如果有）
-                    user_modify = task.pop("pending_user_modify", "") or ""
                     messages = prompt_engine.build_evolver_prompt(
                         user_requirement=task["requirement"],
                         previous_role=previous_role,
                         previous_response=previous_content,
-                        user_intervention=user_modify
-                    )
-                else:  # validator
-                    debate_history = prompt_engine.build_debate_history(responses)
-                    messages = prompt_engine.build_validator_prompt(
-                        user_requirement=task["requirement"],
-                        debate_history=debate_history
+                        user_intervention=current_modify
                     )
 
                 # 流式调用 AI 模型并实时推送
@@ -610,8 +595,9 @@ async def run_debate(task_id: str):
                             "content": user_modify_content,
                             "task_id": task_id
                         })
-                        # 将修改内容注入到下一轮的 evolver prompt 中
+                        # 注入到下一轮所有辩驳者的 prompt 中，并记入最终终审报告
                         task["pending_user_modify"] = user_modify_content
+                        user_notes_for_report = user_modify_content
                     # 继续 (CONTINUE) - 用户点击了继续按钮
 
                     task["last_interrupt"] = None
@@ -629,7 +615,8 @@ async def run_debate(task_id: str):
                 debate_history = prompt_engine.build_debate_history(responses)
                 summary_messages = prompt_engine.build_validator_prompt(
                     user_requirement=task["requirement"],
-                    debate_history=debate_history
+                    debate_history=debate_history,
+                    user_final_notes=user_notes_for_report
                 )
 
                 final_report = await _call_model(validator_model, summary_messages)

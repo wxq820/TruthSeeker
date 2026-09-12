@@ -71,8 +71,8 @@ async def test_single_round_roles_and_completion(debate_env):
     await asyncio.wait_for(run_debate(task_id), timeout=15)
     task = tasks_mod.tasks_storage[task_id]
 
-    # 第 1 轮：首个模型立论、末个模型终审
-    assert [r["role"] for r in task["responses"]] == ["initiator", "validator"]
+    # 第 1 轮：首个模型立论，第二个模型辩驳（末位不再是终审者）
+    assert [r["role"] for r in task["responses"]] == ["initiator", "evolver"]
     # 最后一轮结束后额外生成终审报告
     assert task["final_report"] == "终审报告内容"
     assert task["state"] == "ALL_FINISH"
@@ -96,8 +96,8 @@ async def test_multi_round_continue(debate_env):
     await asyncio.wait_for(runner, timeout=15)
 
     roles = [r["role"] for r in task["responses"]]
-    # 第 1 轮 initiator+validator，第 2 轮全部 evolver，末尾终审报告
-    assert roles == ["initiator", "validator", "evolver", "evolver"]
+    # 第 1 轮 initiator + 辩驳者，之后每轮全部辩驳者，末尾终审报告
+    assert roles == ["initiator", "evolver", "evolver", "evolver"]
     assert task["final_report"] == "终审报告内容"
     assert len(debate_env) == 5  # 4 次发言 + 1 次终审
 
@@ -114,10 +114,12 @@ async def test_modify_injects_user_content(debate_env):
 
     await asyncio.wait_for(runner, timeout=15)
 
-    # 第 3 次调用是第 2 轮第一个 evolver，应包含用户注入的意见
-    third = debate_env[2]
-    prompt = third["messages"][0]["content"]
-    assert "请聚焦事实核查" in prompt
+    # 第 2 轮的两个辩驳者 prompt 都应包含用户注入的意见
+    assert "请聚焦事实核查" in debate_env[2]["messages"][0]["content"]
+    assert "请聚焦事实核查" in debate_env[3]["messages"][0]["content"]
+
+    # 终审报告 prompt 应包含用户最终意见
+    assert "请聚焦事实核查" in debate_env[4]["messages"][0]["content"]
 
     # 干预记录落库
     rows = tasks_mod.get_db().get_task_interventions(task_id)
