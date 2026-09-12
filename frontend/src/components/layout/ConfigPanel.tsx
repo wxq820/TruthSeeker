@@ -286,8 +286,8 @@ export function ConfigPanel() {
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [localModelQueue, setLocalModelQueue] = useState(modelQueue);
 
-  // 辩论轮数提示
-  const roundLabels = ['', '1 轮（快速）', '2 轮', '3 轮（推荐）', '4 轮', '5 轮（完整）'];
+  // 辩论轮数提示（数组下标 = value - min，即 [0] 对应 1 轮）
+  const roundLabels = ['1 轮（快速）', '2 轮', '3 轮（推荐）', '4 轮', '5 轮（完整）'];
 
   // Fetch models: 单一数据源由 React Query 管理
   // staleTime: 0 避免 5min 缓存导致拿不到最新数据
@@ -421,6 +421,7 @@ export function ConfigPanel() {
               value={debateRounds}
               onChange={setDebateRounds}
               tooltipLabels={roundLabels}
+              unit=" 轮"
               allowCustom={true}
               customPlaceholder="输入轮数"
             />
