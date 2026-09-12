@@ -5,7 +5,6 @@ CHANGELOG 自动追加工具
 """
 
 import sys
-import os
 from datetime import datetime
 from pathlib import Path
 
