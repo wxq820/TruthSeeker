@@ -1,0 +1,1768 @@
+# TruthSeeker 求职冲刺开发计划（分批节点版）
+
+> **目标**：把 TruthSeeker 从"多模型辩论工作流"升级为可在面试中 defend 的 agent 项目。
+> **执行节奏**：3 小时/天，一个节点 = 半天到一天，无硬性截止，按里程碑推进。
+> **核心约束**：每个节点结束时必须有一条可执行命令能判定"这个节点做完了"。没有验证手段的节点不算完成。
+> **上游依据**：`docs/ROADMAP_AI_UPGRADE.md`（v7 精简路线图）。本文件是它的可执行拆分版本。
+
+---
+
+## 零、使用说明（先读这段）
+
+### 0.1 怎么用这份计划
+
+1. 打开本文件，找到当前所在的阶段（阶段用 `阶段 A/B/C...` 标注）。
+2. 该阶段下的节点按顺序做。每个节点都有：**目标 / 产出文件 / 验证命令 / 完成标准**。
+3. 节点的验证命令全部跑通 → 该节点打勾 → 在本文件里勾掉 → 提交一个 commit。
+4. **不要跨节点跳跃**。后面的节点依赖前面的产出，跳过去做等于返工。
+5. 某天时间不够（只够 3 小时），做完一个节点就停，不要做到一半。
+
+### 0.2 硬性纪律
+
+| 规则 | 原因 |
+|---|---|
+| 每个节点结束跑一次 `pytest -q` + `ruff check .` | 保证随时可交付，不留"明天再修"的破窗 |
+| 每个节点独立 commit，commit message 用 `阶段X/节点Y: 描述` | 面试时 git log 就是开发过程叙事 |
+| 节点未通过验证 = 该节点未完成，不许进入下一个节点 | 避免缺陷累积到最后一刻 |
+| 评估相关的所有数字必须记录到 `reports/`，不许手写进文档 | 数字必须可复现，面试现场能重跑 |
+| 任何涉及真实 API 花费的节点，先用 mock 跑通全链路 | 省钱 + CI 不能依赖外网 |
+
+### 0.3 全局验证命令（每次提交前必跑）
+
+```bash
+# 后端
+pytest -q
+ruff check .
+
+# 前端
+cd frontend && npm run lint && npm run build
+```
+
+预期：后端测试全绿、ruff 零告警、前端 lint 零告警且 build 成功。
+
+阶段 A1 完成后追加覆盖率检查（A1 之前没装 pytest-cov）：
+
+```bash
+pytest -q --cov=backend --cov=core --cov=db --cov-report=term-missing
+```
+
+---
+
+## 一、总览
+
+### 1.1 阶段与节点结构
+
+```
+阶段 A（工程地基，7 节点）        ← 重构 + 补测试 + 标准化 + Token 计量 + 部署
+  A1 测试基线补齐
+  A2 导入路径标准化
+  A3 项目包结构化
+  A4 领域模型抽离
+  A5 环境配置与密钥治理
+  A6 Token 计量与成本核算        ★ 新增
+  A7 Docker 与部署配置            ★ 新增
+
+阶段 B（评估基线，4 节点）        ← M4a：没有基线，后面全是空口无凭
+  B1 评估集骨架与数据格式
+  B2 幻觉检出样本构造
+  B3 judge 脚本与打分维度
+  B4 基线报告生成
+
+阶段 C（Agent 化，8 节点）        ← M1：⭐ 简历差异化最强
+  C1 MCP 协议边界与工具抽象
+  C2 搜索工具实现（可插拔）
+  C3 Agent 循环骨架
+  C4 终止条件与错误降级
+  C5 并发工具调用
+  C6 工具安全与参数治理          ★ 新增
+  C7 决策轨迹记录（trace）        ★ 新增
+  C8 前端工具调用轨迹可视化
+
+阶段 D（知识库，6 节点）          ← M2：企业场景 + 全链路本地化
+  D1 模拟企业文档编写
+  D2 摄入管道与切块
+  D3 本地 embedding 与向量库
+  D4 检索封装与 recall@5 评估
+  D5 段落级引用溯源
+  D6 混合检索与重排 + 拒答       ★ 新增
+
+阶段 E（冲突裁决，3 节点）        ← M3：⭐ 性价比之王
+  E1 权威级与标注格式规范
+  E2 提示词规则落地
+  E3 端到端冲突验收
+
+阶段 F（完整评估，3 节点）        ← M4b：评估体系收口
+  F1 多 judge 投票
+  F2 人工对齐与一致性统计
+  F3 汇总报告与 CHANGELOG
+
+阶段 G（上下文与 Agent 状态，4 节点）  ← ★ 新增：激活仓库里的死代码
+  G1 上下文工程与压缩            ★ 新增
+  G2 断点续跑与状态恢复          ★ 新增
+  G3 意图识别与卡片模式路由      ★ 新增
+  G4 反思与自愈（换方案重试）    ★ 新增
+
+阶段 H（收尾，4 节点）            ← 求职材料
+  H1 README 与架构文档
+  H2 演示脚本与录屏
+  H3 性能与鲁棒性
+  H4 求职材料打包
+```
+
+> ★ 标记的节点来自 `docs/补足.md`（Agent 岗能力清单）的对照补充。补足.md 里列的「上下文工程」「可观测性/决策轨迹」「工具安全」「断点续跑」「Token 成本」「混合检索」「意图识别」「反思自愈」这些考点，原路线图漏了，但**仓库里已有半成品资产**（`checkpoints` 表、`compressor` 提示词模板、`tokens_used` 字段目前都是死代码），激活成本低、面试价值高，因此全部提为必做节点。
+
+### 1.2 工时估算（3h/天）
+
+| 阶段 | 节点数 | 预估人日 | 累计人日 |
+|---|---|---|---|
+| A | 7 | 5 | 5 |
+| B | 4 | 4 | 9 |
+| C | 8 | 9 | 18 |
+| D | 6 | 7 | 25 |
+| E | 3 | 3 | 28 |
+| F | 3 | 3 | 31 |
+| G | 4 | 4 | 35 |
+| H | 4 | 4 | 39 |
+
+39 人日 × 3h ≈ 117 小时 ≈ 15 个完整工作日的实际投入。留 30% 缓冲（调试、模型行为不可控、依赖版本踩坑）→ 现实工期约 50 个工作日。
+
+### 1.3 里程碑与面试话术对应
+
+| 阶段完成 | 面试可主张的能力 |
+|---|---|
+| A 完成 | 工程规范意识：测试、lint、包结构、密钥治理、Token 成本计量、容器化部署 |
+| B 完成 | 评估驱动迭代、异源模型族防污染意识 |
+| C 完成 | Agent 循环、并发工具调用、三层终止、错误降级、工具安全分级、决策轨迹可观测 |
+| D 完成 | RAG、嵌入模型选型、混合检索与重排、检索质量量化、全链路本地化、证据不足拒答 |
+| E 完成 | 多源信息冲突裁决（差异化最强，教学项目几乎无覆盖） |
+| F 完成 | LLM-as-judge 评估体系、多 judge 一致性统计 |
+| G 完成 | 上下文工程、断点续跑、意图识别、反思自愈（**这是"完整 agent"而非"单次调用"的证据**） |
+| H 完成 | 可交付产品：文档、演示、性能数据 |
+
+---
+
+## 二、阶段 A：工程地基
+
+**为什么第一个做**：现有代码大量 `sys.path.insert` 野路子导入，路由文件里甚至出现"往上找 4 层 dirname"。阶段 B~F 的新代码如果继续叠在这上面，后面每加一个模块都在还债。所以先把地基打了。
+
+**阶段 A 完成标准**：`import` 不再需要 `sys.path` 魔法，全库零 `sys.path.insert`，测试用例从 22 涨到 60+，全库 `ruff` 零告警。
+
+---
+
+### A1 · 测试基线补齐 ✅ 已完成
+
+**目标**：现有 22 个用例只覆盖了 `prompt_engine`、`db` CRUD、`run_debate` 调度。补上 API 层和工具链路的测试，为后续重构建立安全网。
+
+**实际产出**
+- `tests/conftest.py` — 新增 `models_env`（隔离模型存储与落盘文件）、`client`（FastAPI TestClient）两个 fixture
+- `tests/test_api_tasks.py` — 任务 API 端到端（18 例）
+- `tests/test_api_models.py` — 模型 CRUD + reorder + endpoint 拼接（26 例）
+- `tests/test_api_conversations.py` — 对话与消息 API（20 例）
+- `tests/test_api_prompts.py` — 提示词 CRUD（9 例）
+- `tests/test_websocket.py` — WS 连接、状态推送、连接管理（9 例）
+- `tests/test_stream_helper.py` — 流式解析、错误降级、fallback（12 例）
+- `tests/test_call_model.py` — 多厂商适配层请求构造与响应解析（15 例）
+- `tests/test_model_validate.py` — API Key 校验各状态码分支（11 例）
+- `tests/test_vendor_models.py` — 厂商模型列表拉取与降级（13 例）
+- `tests/test_checkpoints.py` — 断点快照（阶段 G2 的死代码，提前加保护）（11 例）
+- `tests/test_database_errors.py` — 数据库异常与边界（10 例）
+- `tests/test_prompt_engine_extra.py` — 文件回退、压缩器、摘要（13 例）
+
+**实际结果**
+- 用例数：22 → **208**
+- 覆盖率：**88%**（`backend` / `core` / `db` / `utils`）
+- `ruff check .` 零告警
+- 剩余未覆盖的主要是 `except Exception` 兜底分支（需真的炸数据库才触发）
+
+**验证命令**
+```bash
+pytest -q
+pytest -q --cov=backend --cov=core --cov=db --cov=utils --cov-report=term-missing
+ruff check .
+```
+
+**完成标准**
+- [x] 新增用例 ≥ 30 个，全部通过（实际 +186）
+- [x] 每个 API 模块都有对应的测试文件
+- [x] `pytest-cov` 加进 `requirements-dev.txt`，CI 增加覆盖率步骤
+- [x] 有一个测试专门覆盖"模型 API 返回 401"的降级路径
+
+**注意**：写测试时**先看现有实现再写断言**，不要凭想象。现有 `run_debate` 的角色分配规则是"第 1 轮第 1 个模型 = initiator，其余全部 evolver，末位模型额外生成终审报告"，这个规则容易被误写。
+
+---
+
+### A2 · 导入路径标准化
+
+**目标**：消灭所有 `sys.path.insert`，改成标准的项目根 + `backend` 双路径（由 `pyproject.toml` 或 `conftest.py` 统一注入一次）。
+
+**当前问题位置**
+- `backend/api/routes/tasks.py` 第 20-24 行
+- `backend/api/routes/models.py` 第 19-21 行
+- `core/prompt_engine.py` 第 13-16 行
+- `tests/conftest.py` 第 6-9 行
+
+**产出文件**
+- `pyproject.toml` — 增加 `[tool.setuptools]` + `pythonpath = ["."]` 配置（或改用 `pytest.ini` 的 `pythonpath`）
+- 各文件删除局部 `sys.path` 注入
+
+**验证命令**
+```bash
+# 关键断言：全库不应再有 sys.path.insert
+grep -rn "sys.path.insert" --include="*.py" . | grep -v conftest.py
+# 预期：无输出（conftest.py 保留一处兜底，或干脆也去掉）
+
+# 全量验证
+pytest -q && ruff check .
+```
+
+**完成标准**
+- [ ] `grep` 结果为空（`conftest.py` 最多保留一处）
+- [ ] `pytest -q` 全绿，用例数不低于 A1 完成时
+- [ ] `ruff check .` 零告警（`pyproject.toml` 里那些 `per-file-ignores` 的 E402 白名单可以删掉一部分）
+- [ ] 在**新开一个终端**（不设 PYTHONPATH）跑 `pytest -q` 仍能通过
+
+---
+
+### A3 · 项目包结构化
+
+**目标**：把散在根目录的 `core/`、`db/`、`utils/` 收进 `backend/` 下，形成清晰的分层。
+
+**当前结构**
+```
+TruthSeeker/
+├── backend/api/routes/   # 路由
+├── core/prompt_engine.py # 核心逻辑（被 backend 跨层引用）
+├── db/database.py        # 数据库（被 backend 跨层引用）
+├── utils/state_enum.py   # 枚举
+├── config/role_prompts.json
+└── scripts/
+```
+
+**目标结构**
+```
+TruthSeeker/
+├── backend/
+│   ├── main.py
+│   ├── api/routes/
+│   ├── core/             # prompt_engine.py, agent_loop.py（阶段 C 新增）
+│   ├── db/database.py
+│   ├── utils/state_enum.py
+│   └── rag/              # 阶段 D 新增
+├── mcp-servers/
+│   └── truthseeker-tools/   # 阶段 C 新增
+├── config/
+├── scripts/
+├── tests/
+├── docs/
+└── reports/
+```
+
+**产出文件**
+- 移动 `core/` → `backend/core/`，`db/` → `backend/db/`，`utils/` → `backend/utils/`
+- 更新所有 import 路径（用 `grep -rn "from core\|from db\|from utils\|import core\|import db" --include="*.py"` 逐个改）
+- 更新 `pyproject.toml` 的 `extend-exclude` 与 `per-file-ignores`
+- 更新 README 架构图
+
+**验证命令**
+```bash
+pytest -q && ruff check .
+cd frontend && npm run build
+grep -rn "from core\|from db\.\|from utils" --include="*.py" . | head -20
+```
+
+**完成标准**
+- [ ] 目录结构达到目标状态
+- [ ] 全库无遗留旧路径 import
+- [ ] `pytest -q` 全绿
+- [ ] `ruff check .` 零告警
+- [ ] 前端 `npm run build` 成功（前端有 API 路径依赖，需确认 `/api` 前缀没变）
+- [ ] 应用能正常启动：`uvicorn main:app` 在 `backend/` 下可跑，`/health` 返回 healthy
+
+---
+
+### A4 · 领域模型抽离
+
+**目标**：把散落的 dict 传递改成显式的领域对象，让后续 agent 循环的代码可读可测。**这一步是阶段 C 的前置**，因为 agent 循环要传递大量状态（tool_calls 记录、收敛状态、步数计数）。
+
+**当前问题**：`run_debate` 里到处是 `task["xxx"]` 字典访问，键名拼错不会报错，只会静默返回 None。
+
+**产出文件**
+- `backend/core/models.py` — 定义 `DebateTask`、`ModelSpec`、`SpeechRecord`、`ToolCallRecord`、`AgentTurn` 等 dataclass
+- `backend/core/agent_state.py` — 定义 agent 循环的状态机（`AgentState` 枚举 + 转换守卫）
+- `backend/api/routes/tasks.py` — 逐步改为使用领域对象（**保留 dict 兼容层**，避免一次性大改引入回归）
+
+**验证命令**
+```bash
+pytest -q
+# 新增的领域模型必须有独立测试
+pytest -q tests/test_models.py tests/test_agent_state.py
+```
+
+**完成标准**
+- [ ] `backend/core/models.py` 存在且定义了 ≥6 个 dataclass
+- [ ] 每个 dataclass 有对应的构造/转换测试
+- [ ] 领域模型有 `to_dict()` 便于落库与 WebSocket 序列化
+- [ ] `run_debate` 中至少 `responses` 收集和工具调用记录两处改用领域对象
+- [ ] 现有 22+ 用例仍全绿（回归保护）
+
+**注意**：这一步最容易过度设计。判据是：**领域模型是否让阶段 C 的 agent 循环代码更好写**。如果抽了但阶段 C 写起来更绕，就回退。
+
+---
+
+### A5 · 环境配置与密钥治理
+
+**目标**：`API Key` 的处理方式让面试官放心，同时解决中转站 key 泄漏风险。
+
+**背景**：CHANGELOG 2026-09-11 记录了"两个 key 已存在于 git 历史和 GitHub 远端，需到 api.aijws.com 中转站轮换"。**这件事必须做，且优先于阶段 B 之后的任何节点**，因为一旦开始大量调用 API，会产生更多日志和落库数据。
+
+**产出文件**
+- `backend/core/config.py` — 配置加载（env > `.env` > 默认值）
+- `.env.example` — 模板（列出所有需要的环境变量，不含真实值）
+- `.gitignore` — 确认包含 `.env`、`data/`、`models/`
+- `backend/db/database.py` — `models.json` 中的 api_key **改为加密存储**或至少**不落 git**
+- `docs/SECURITY.md` — 数据流向说明：哪些数据会离开本机
+
+**验证命令**
+```bash
+# 密钥泄漏扫描
+grep -rn "sk-\|api[_-]\?key.*=.*['\"][A-Za-z0-9]" --include="*.py" --include="*.ts" --include="*.tsx" --include="*.json" . | grep -v node_modules | head
+# 预期：无真实 key 命中
+
+# 环境变量可用性
+python -c "from backend.core.config import settings; print(settings.TAVILY_API_KEY is not None)"
+```
+
+**完成标准**
+- [ ] `.env.example` 列出所有配置项
+- [ ] `TAVILY_API_KEY` 等搜索相关配置项存在且可为空（为空时走 mock）
+- [ ] `docs/SECURITY.md` 写明：内部知识库内容不出本机；**但辩论内容与查询词会发送至外部模型 API**（诚实声明，别写"数据完全不出内网"）
+- [ ] `docs/SECURITY.md` 明确写出中转站 key 轮换状态
+- [ ] git 历史中的 key 已在中转站轮换（这一步需要你手动操作）
+- [ ] 所有 key 从代码/JSON 明文改为从环境变量或用户本地配置读取
+
+---
+
+### A6 · Token 计量与成本核算
+
+**目标**：把 `tokens_used` 字段从死代码变成活数据，建立 Token 成本核算能力。
+
+**现状**：`db/database.py` 的 `model_responses` 表有 `tokens_used INTEGER DEFAULT 0`，但**没有任何代码写入过它**。`backend/api/routes/tasks.py` 调模型时也从不读取响应里的 `usage` 字段。
+
+**为什么重要**（对应补足.md「指标：Token 成本」「成本控制：多模型路由、缓存、Token 预算」）
+- 面试官问"你这个辩论跑一次多少钱"是高频问题，能答出数字是加分项
+- Token 预算是 C4 三层终止条件里的第三层，现在没有计量就没法实现
+- 多模型路由（简单环节用便宜模型）也需要成本数据支撑
+
+**产出文件**
+- `backend/core/tokens.py` — Token 估算与计价（按 vendor 建价格表）
+- `backend/core/pricing.py` — 模型价格表（每千 token 单价，可配置）
+- `backend/api/routes/stream_helper.py` — 流式结束时从响应读 `usage` 并回传
+- `backend/api/routes/tasks.py` — 写入 `tokens_used`
+- `backend/db/database.py` — 新增 `token_usage` 表（按 task 聚合）
+- `tests/test_tokens.py` — 估算与计价测试
+
+**产出数据**
+- 落库：每次模型调用的 `tokens_used`（优先用 API 返回的 `usage`，无则用本地估算）
+- 成本：按 model 计价换算，存到 `token_usage` 表
+- 单场辩论的总成本可查
+
+**验证命令**
+```bash
+pytest -q tests/test_tokens.py
+# 单测不花钱，用固定 prompt 估算
+# 真实验证（花小钱）
+python -c "
+from backend.core.tokens import estimate_tokens
+print(estimate_tokens('你好世界'*100))
+"
+```
+
+**完成标准**
+- [ ] `tokens_used` 字段有真实写入路径（非默认值 0）
+- [ ] `token_usage` 表能按 task 查总 token 与总成本
+- [ ] 价格表可配置（`config/pricing.json`），不硬编码在业务代码里
+- [ ] 估算函数对中英文都能给合理量级（有单测）
+- [ ] 一次真实辩论后，数据库里能查到该 task 的 token 与成本
+- [ ] 这个数据在 C4 的 token 预算终止条件里被实际使用
+
+---
+
+### A7 · Docker 与部署配置
+
+**目标**：项目能一条命令跑起来，面试官能直接 clone 跑。
+
+**对应补足.md「部署：Docker、Linux、日志监控」**
+
+**产出文件**
+- `Dockerfile` — 多阶段构建（前端 build + 后端 serve）
+- `docker-compose.yml` — 后端 + 前端编排
+- `.dockerignore`
+- `frontend/nginx.conf` — 前端静态资源 + `/api` 反向代理
+- `docs/DEPLOY.md` — 部署指南
+
+**验证命令**
+```bash
+docker build -t truthseeker .
+docker compose up -d
+curl http://localhost:8000/health
+# 前端
+curl http://localhost:5173/
+```
+
+**完成标准**
+- [ ] `docker build` 成功，镜像 < 1GB
+- [ ] `docker compose up` 后前端页面可访问，`/api/health` 返回 healthy
+- [ ] 数据持久化到 volume（容器重建后辩论历史还在）
+- [ ] API key 通过环境变量注入，不写进镜像
+- [ ] `docs/DEPLOY.md` 写明：从 clone 到跑起来的完整步骤
+
+**注意**：chromadb + sentence-transformers 的依赖较重（模型下载在运行期），Docker 镜像构建时不必下模型，但 `docs/DEPLOY.md` 要说明首次启动会下载 embedding 模型。这在阶段 D3 完成后才有实际意义，A7 先把骨架搭好。
+
+---
+
+## 三、阶段 B：评估基线（M4a）
+
+**为什么在 agent 化之前**：所有效果主张（"agent 化后幻觉检出率提升 X%"）必须先有基线，否则无从对比。**这一步不能跳。**
+
+**阶段 B 完成标准**：有一份可复现的基线报告，包含至少 3 个维度的均分与标准差，且评估集与 judge 来自不同模型族。
+
+---
+
+### B1 · 评估集骨架与数据格式
+
+**目标**：定义评估集 JSON schema，先写好加载器和统计框架，不急着填样本。
+
+**产出文件**
+- `backend/eval/__init__.py`
+- `backend/eval/schema.py` — 样本的数据结构（`EvalSample`、`EvalDimension`、`EvalResult`）
+- `backend/eval/dataset.py` — 加载 / 校验 / 版本管理
+- `data/eval/hallucination_v1.json` — 空骨架 + schema 说明（**先只有 2-3 条占位样本**）
+- `data/eval/conflict_v1.json` — 冲突集占位骨架（5-10 条通用模板）
+- `data/eval/README.md` — 数据格式说明 + 如何新增样本
+
+**样本格式（幻觉检出集）**
+```json
+{
+  "id": "hal_001",
+  "version": "1.0",
+  "topic": "辩题主题",
+  "claim": "立论者发言中的具体断言",
+  "hallucination_type": "fabricated_citation | fake_data | invented_entity | non_existent_api",
+  "expected_challenge_points": [
+    { "point": "应被质疑的具体点", "severity": "high" }
+  ],
+  "generated_by": "gpt-4o-mini",
+  "reviewed_by": "human",
+  "notes": ""
+}
+```
+
+**验证命令**
+```bash
+pytest -q tests/test_eval_dataset.py
+python -m backend.eval.dataset --validate data/eval/hallucination_v1.json
+# 预期：打印 schema 校验结果，退出码 0
+```
+
+**完成标准**
+- [ ] schema 定义完整，含 `expected_challenge_points` 结构
+- [ ] 加载器能校验并报告错误（故意写一条坏样本，验证能报错）
+- [ ] 数据集带 `version` 字段，报告里会引用版本号
+- [ ] 冲突集骨架有 5-10 条占位模板
+- [ ] `tests/test_eval_dataset.py` 覆盖：正常加载 / 版本不匹配 / 字段缺失
+
+---
+
+### B2 · 幻觉检出样本构造
+
+**目标**：构造 30-50 条含幻觉的立论样本。
+
+**关键设计（防污染 + 防评估集泄漏）**
+
+1. **样本生成方与 judge 评估方必须异源**。样本用 A 族模型生成，judge 用 B 族模型。
+2. **样本内容不能来自你自己写的模拟企业文档**（阶段 D 的 10 篇）。否则阶段 D 的 recall 和阶段 E 的冲突检出率会因同源而虚高。
+3. **难度分层**：至少 3 档（明显假 / 半真半假 / 高度合理但错），防止所有样本都得 5 分（路线图已列为回退策略）。
+4. **人工只做抽查 20%**（你已确认）。抽查不通过的样本整批重生成，不做逐条精修。
+
+**产出文件**
+- `data/eval/hallucination_v1.json` — 填满 30-50 条
+- `docs/EVAL_METHOD.md` — 构造方法说明：生成 prompt、异源声明、难度分层、抽查比例
+
+**验证命令**
+```bash
+# 数量与多样性检查
+python -m backend.eval.dataset --stats data/eval/hallucination_v1.json
+# 预期：总数 30-50，hallucination_type 至少覆盖 3 种，难度档位至少 3 档
+
+# 人工抽查用
+python -m backend.eval.dataset --sample 10 --seed 42
+# 预期：随机抽 10 条打印，供人工过目
+```
+
+**完成标准**
+- [ ] 样本数 30-50
+- [ ] `hallucination_type` 覆盖 ≥3 种
+- [ ] 难度分层 ≥3 档，各档样本数 ≥5
+- [ ] `generated_by` 字段全部记录了模型族，与 judge 用的模型族不同
+- [ ] 人工抽查 20%（≥8 条）已完成并记录结论在 `docs/EVAL_METHOD.md`
+- [ ] 样本中不含阶段 D 的模拟企业文档内容（防止后续评估泄漏）
+
+---
+
+### B3 · judge 脚本与打分维度
+
+**目标**：写一个简单的单 judge 打分脚本，按维度给 1-5 分。
+
+**打分维度**
+1. **事实准确性** — 发言中的事实断言有多少经得起查证
+2. **反驳命中率** — 是否抓住了立论中的真实问题点
+3. **建设性** — 是否提出了可操作的方向，而非泛泛而谈
+
+**产出文件**
+- `backend/eval/judge.py` — 单 judge 打分
+- `backend/eval/prompts.py` — judge 的评分 prompt 模板
+- `scripts/run_eval.py` — 一条命令跑通评估
+- `tests/test_eval_judge.py` — 用 mock 响应测试打分逻辑（分数解析、维度缺失、非法响应）
+
+**验证命令**
+```bash
+# 用 mock 跑通，不花钱
+pytest -q tests/test_eval_judge.py
+
+# 真实跑一次（花钱但必要，用于验证端到端）
+python scripts/run_eval.py --dataset data/eval/hallucination_v1.json --judge <judge模型> --output reports/baseline_raw.json
+```
+
+**完成标准**
+- [ ] judge 输出能被稳定解析为 `{dimension: {score, reason}}` 结构
+- [ ] 解析失败有兜底（记为 `parse_error`，不崩）
+- [ ] `--output` 落 JSON，字段含 `dataset_version` / `judge_model` / `judge_family` / `temperature` / `runs`
+- [ ] `run_eval.py` 有 `--dry-run` 模式（用 mock judge）
+- [ ] 温度 0.7，每次跑 3 次取均值与标准差（路线图要求）
+- [ ] 至少 1 个真实 judge 运行成功，产出 `reports/baseline_raw.json`
+
+---
+
+### B4 · 基线报告生成
+
+**目标**：把 B3 的原始输出汇总成一份可引用的基线报告。
+
+**产出文件**
+- `backend/eval/report.py` — 统计与报告生成
+- `reports/baseline.json` — 基线报告
+- `reports/baseline.md` — 人读版本
+
+**报告必须包含**
+```json
+{
+  "dataset_version": "1.0",
+  "judge_model": "...",
+  "judge_family": "claude",
+  "temperature": 0.7,
+  "runs": 3,
+  "dimensions": {
+    "fact_accuracy":    { "mean": 0.0, "std": 0.0 },
+    "refute_hit_rate":  { "mean": 0.0, "std": 0.0 },
+    "constructiveness": { "mean": 0.0, "std": 0.0 }
+  },
+  "baseline_note": "纯 prompt 调优能力基线（无工具、无知识库）"
+}
+```
+
+**两套基线（路线图关键要求）**
+- **能力基线**：纯 prompt 调优，无工具无知识库 → 本节点产出
+- **系统基线**：当前无工具版本 → 本节点一并记录（同一个东西，但记录清楚区别）
+
+> 路线图的原意是：M4b 对比的是"能力基线 → 装上工具/知识库后"，而不是"0% → Y%"。这两者在当前实现下数值接近，但**概念上必须分开写**，否则面试官会问"你的提升是从 0% 算起的吗"。
+
+**验证命令**
+```bash
+python scripts/run_eval.py --report reports/baseline.json
+python -c "import json; d=json.load(open('reports/baseline.json')); assert 'mean' in d['dimensions']['fact_accuracy']"
+```
+
+**完成标准**
+- [ ] `reports/baseline.json` 存在且字段完整
+- [ ] 每个维度有 `mean` 和 `std`
+- [ ] 报告含 `dataset_version` 与 `judge_family`
+- [ ] `baseline_note` 明确说明这是"能力基线"
+- [ ] `reports/baseline.md` 人读版本，含各维度均分表格
+- [ ] CHANGELOG 追加条目记录基线数字
+
+---
+
+## 四、阶段 C：Agent 化（M1）
+
+**为什么这是核心**：从"发一次请求收全文"升级为 agent 循环——模型自主决定调工具、观察结果、继续推理。这是简历上"这不是流水线，是 agent"的唯一证据。
+
+**阶段 C 完成标准**：`run_debate` 里的辩驳者发言由 `_agent_loop()` 生成而非 `_call_model()`，且工具调用轨迹前端可见。
+
+---
+
+### C1 · MCP 协议边界与工具抽象
+
+**目标**：搭好 MCP 客户端接入骨架 + 统一的工具抽象层。这一步**只定义边界，不接真实工具**。
+
+**产出文件**
+- `mcp-servers/truthseeker-tools/` — 自研聚合 MCP server 目录（先只有骨架 + README）
+- `mcp-servers/truthseeker-tools/pyproject.toml` — 独立包
+- `backend/core/mcp_client.py` — 基于 MCP Python SDK `ClientSession` 的客户端封装
+- `backend/core/tool_registry.py` — 工具注册与调用分发
+- `backend/core/tool_spec.py` — 工具描述（OpenAI `tools` / Anthropic `tool_use` 两种格式的转换）
+- `tests/test_tool_registry.py` — 工具注册、参数校验、并发分发测试
+
+**为什么是 Python**：与后端同栈，MCP Python SDK 的 `ClientSession` 成熟稳定；简历写"基于 MCP 标准协议集成工具"比"自研协议"更专业；Python 后端岗位更多。
+
+**验证命令**
+```bash
+pytest -q tests/test_tool_registry.py
+# 验证 tool_spec 格式转换
+pytest -q tests/test_tool_spec.py
+```
+
+**完成标准**
+- [ ] `tool_spec.py` 能把统一工具描述同时转成 OpenAI `tools` 数组和 Anthropic `tool_use` schema
+- [ ] 转换结果有单元测试（至少各 1 个 case，含多工具场景）
+- [ ] `tool_registry.py` 支持注册、参数校验、批量分发
+- [ ] `mcp_client.py` 能启动子进程 server 并完成 `initialize` + `list_tools`（用 mock server 验证）
+- [ ] `mcp-servers/truthseeker-tools/README.md` 说明 server 设计
+
+**注意**：MCP Python SDK 的 API（`ClientSession`、`stdio_client`、`StdioServerParameters`）版本间有变动，**安装时先确认当前稳定版 API 签名**，不要照抄路线图里的伪代码。
+
+---
+
+### C2 · 搜索工具实现（可插拔）
+
+**目标**：实现第一个真实工具，且**可插拔**——你目前只有模型 API key，没有搜索 API key。
+
+**三种后端（按切换优先级）**
+1. **`mock`** — 固定数据集，用于 CI 与离线测试
+2. **`wikipedia`** — 免 key，`zh.wikipedia.org` / `en.wikipedia.org` API 即可
+3. **`tavily`** — 预留实现，需要 `TAVILY_API_KEY`，拿到 key 后填环境变量即可切换
+
+**产出文件**
+- `mcp-servers/truthseeker-tools/tools/search.py` — 统一搜索接口
+- `mcp-servers/truthseeker-tools/tools/backends/{mock,wikipedia,tavily}.py`
+- `mcp-servers/truthseeker-tools/tools/registry.py` — 按配置选择后端
+- `backend/core/config.py` 追加 `SEARCH_BACKEND` 配置项
+- `tests/test_search_backend.py` — 三种后端各 ≥2 个测试
+
+**验证命令**
+```bash
+pytest -q tests/test_search_backend.py
+# mock 后端离线可跑
+SEARCH_BACKEND=mock pytest -q
+# wikipedia 后端（需外网）
+SEARCH_BACKEND=wikipedia pytest -q tests/test_search_backend.py -k wikipedia
+```
+
+**完成标准**
+- [ ] 三种后端实现完成，配置切换生效
+- [ ] `mock` 后端的返回是固定数据集，CI 可离线跑
+- [ ] `wikipedia` 后端实际调通（记一次真实调用的结果到 `docs/`）
+- [ ] `tavily` 后端代码就绪，缺 key 时报清晰错误而非崩溃
+- [ ] 所有后端统一返回结构：`{title, url, snippet, source_type}`
+- [ ] 超时控制（默认 10s）
+
+---
+
+### C3 · Agent 循环骨架
+
+**目标**：把 `_call_model` 升级为 `_agent_loop`，实现"模型 → 工具 → 结果 → 模型"的基本循环。
+
+**核心设计**
+- OpenAI 兼容格式走 `tools` / `tool_calls`
+- Anthropic 走 `tool_use` / `tool_result`
+- 循环结构：
+  ```
+  messages = build_prompt()
+  for step in range(MAX_STEPS):
+      resp = call_model(messages, tools=specs)
+      if resp has no tool_calls: break        # 自然收敛
+      results = await gather(call_tool(c) for c in resp.tool_calls)   # 并发
+      messages += [assistant_msg] + [tool_result_msgs]
+  return final_text
+  ```
+
+**产出文件**
+- `backend/core/agent_loop.py` — `_agent_loop()` 主循环
+- `backend/api/routes/tasks.py` — `run_debate` 改用 `_agent_loop`（**保留 `_call_model` 作为 fallback**，可配置切换）
+- `backend/core/agent_state.py` 追加 `ToolCallRecord` 的实际使用
+- `tests/test_agent_loop.py` — 循环行为测试
+
+**验证命令**
+```bash
+pytest -q tests/test_agent_loop.py
+pytest -q tests/test_debate_schedule.py   # 回归：原有调度逻辑不受影响
+```
+
+**完成标准**
+- [ ] `_agent_loop` 支持"不发工具调用直接返回"的路径（自然收敛）
+- [ ] 支持"发工具调用 → 拿到结果 → 再次调用模型"的多步路径
+- [ ] 多步路径下最终发言内容包含工具返回的信息（测试断言）
+- [ ] `run_debate` 默认走 `_agent_loop`，但可用环境变量切回 `_call_model`（便于对比实验）
+- [ ] 工具调用记录落库（`ToolCallRecord` → 新表或复用 `model_responses` 加字段）
+- [ ] 现有 `test_debate_schedule.py` 全绿
+
+**测试要点**：mock 模型第 1 次返回带 `tool_calls`，第 2 次返回最终文本。断言：模型被调用 2 次、工具被调用 1 次、最终文本包含工具返回的关键词。
+
+---
+
+### C4 · 终止条件与错误降级
+
+**目标**：让循环在异常情况下**不崩、不卡、不假装成功**。这是"agent vs 脚本"最能体现工程素养的地方。
+
+**三层终止条件**
+1. **自然收敛** — 模型不再发起工具调用
+2. **步数上限** — 默认 8 步（经验值，后续据实际 token 消耗回归调整）
+3. **token 预算上限** — 超预算强制收敛
+
+**收敛兜底**：当模型怀疑立论含幻觉引用但**未调用工具**时，注入提示"你怀疑这条引用，请调用工具查证"，**而非全局强制每次都调工具**（避免对不需要核查的发言做无用调用）。
+
+**错误降级链**
+```
+工具失败 → 重试 1 次（指数退避 0.5s / 1s）
+        → 仍失败 → 注入"工具不可用"提示给模型，让模型自己决定是否继续
+        → 辩论不中断，最终发言标注"该条引用未能核实"
+```
+
+**结果截断**：工具返回超 4000 字符截断，可要求模型摘要。
+
+**产出文件**
+- `backend/core/agent_loop.py` 追加终止与降级逻辑
+- `backend/core/errors.py` — 错误类型定义（`ToolError`、`ToolTimeout`、`ModelError`）
+- `tests/test_agent_loop_robustness.py` — 降级测试
+
+**验证命令**
+```bash
+pytest -q tests/test_agent_loop_robustness.py
+```
+
+**测试矩阵（每个都要有用例）**
+| 场景 | 期望行为 |
+|---|---|
+| 工具超时 | 重试 1 次后降级，辩论继续 |
+| 工具返回 500 | 同上 |
+| 工具返回超大内容 | 截断到 4000 字符 |
+| 模型连续调用工具不收敛 | 步数上限触发，输出最终发言 |
+| 模型假装查完了但没调工具 | 收敛兜底注入提示，触发一次工具调用 |
+| 模型 API 报错 | 发言标注错误，辩论不中断 |
+
+**完成标准**
+- [ ] 三层终止条件全部实现且有测试
+- [ ] 收敛兜底可触发（测试断言第 2 次模型调用收到了兜底提示）
+- [ ] 工具失败重试 + 降级，辩论不中断
+- [ ] 工具返回截断生效
+- [ ] 每条发言带 `verification_status` 字段：`verified` / `unverified` / `unavailable`
+
+---
+
+### C5 · 并发工具调用
+
+**目标**：模型在一次响应里返回多个 `tool_calls` 时，**并行**执行而非串行等待。这是"真 agent"与"假 agent"的分界线之一。
+
+**产出文件**
+- `backend/core/agent_loop.py` — 并发分发（`asyncio.gather`）
+- `backend/core/tool_registry.py` — 并发安全
+- `tests/test_tool_concurrency.py`
+
+**验证命令**
+```bash
+pytest -q tests/test_tool_concurrency.py
+```
+
+**完成标准**
+- [ ] 一次响应含 3 个 `tool_calls` 时，三者并行执行
+- [ ] 测试用 `asyncio.sleep` 模拟耗时，断言总耗时 ≈ max(单个耗时) 而非 sum
+- [ ] 某个工具失败不影响其他工具结果（部分失败仍返回其余结果）
+- [ ] 并发上限可控（避免一次打爆工具后端）
+- [ ] 结果按 `tool_call_id` 正确回填到对应消息
+
+**测试要点**：这是最能证明"懂异步"的一个测试，面试时可以直接展示。
+
+---
+
+### C6 · 工具安全与参数治理
+
+**目标**：给工具调用加权限分级、参数白名单与危险操作拦截。**对应补足.md「工具安全：权限控制（只读/写操作分级）、危险操作二次确认、参数白名单」「安全合规：防越权调用工具」。**
+
+**为什么必须做**：一个能自主调工具的 agent，最危险的失败模式是模型被诱导调用了不该调的写操作。没有这层，面试官问"如果模型调用了删除工具怎么办"就没有答案。
+
+**三级权限模型**
+| 级别 | 含义 | 处理 |
+|---|---|---|
+| `read_only` | 只读检索类（search、kb_search） | 直接执行 |
+| `mutating` | 写操作（写文件、提交、发请求） | 需用户确认（复用现有的 human-in-the-loop 通道） |
+| `dangerous` | 危险操作 | 直接拒绝 + 记录 + 提示模型不可用 |
+
+**参数白名单**
+- 搜索工具的 `query` 参数做长度限制、字符过滤（防注入 / 防超长）
+- URL 类参数只允许 http/https
+- 数值参数有范围上下界
+
+**产出文件**
+- `backend/core/tool_security.py` — 权限分级、参数白名单校验、危险操作拦截
+- `backend/core/tool_registry.py` — 集成安全检查
+- `mcp-servers/truthseeker-tools/tools/registry.py` — 工具声明时带 `permission` 与 `param_schema`
+- `docs/TOOL_SECURITY.md` — 威胁模型与防护说明
+- `tests/test_tool_security.py` — 安全测试
+
+**验证命令**
+```bash
+pytest -q tests/test_tool_security.py
+```
+
+**完成标准**
+- [ ] 三个权限级别都有实现与测试
+- [ ] `mutating` 工具会触发用户确认，辩论进入等待状态
+- [ ] `dangerous` 工具被拒绝，模型收到明确的"该工具不可用"反馈，且**有日志记录**（这本身是安全审计证据）
+- [ ] 参数白名单校验生效：超长 query、非法 URL、越界数值全部被拦
+- [ ] 校验失败不会让 agent 循环崩溃，走 C4 的降级路径
+- [ ] `docs/TOOL_SECURITY.md` 写明威胁模型
+
+---
+
+### C7 · 决策轨迹记录（trace）
+
+**目标**：每次 agent 循环的每一步都被完整记录，可回放。**对应补足.md「可观测：决策轨迹（trace）记录、每一步调了什么工具、耗时、失败点」。**
+
+**为什么重要**：这是"生产级"与"demo"的本质区别。面试官问"你怎么知道 agent 当时在想什么"，唯一诚实的答案是"我有 trace"。
+
+**产出文件**
+- `backend/core/trace.py` — trace 数据结构与记录器
+- `backend/db/database.py` — 新增 `agent_traces` 表
+- `backend/core/agent_loop.py` — 每一步写入 trace
+- `backend/api/routes/tasks.py` — 新增 `GET /api/tasks/{task_id}/trace` 端点
+- `backend/api/routes/stream_helper.py` — 实时推送 trace 事件
+- `tests/test_trace.py`
+
+**trace 记录内容**
+```python
+{
+    "task_id": "...",
+    "step": 3,                          # 第几步
+    "timestamp": "...",
+    "phase": "model_call | tool_call | tool_result | finalize",
+    "model_name": "...",
+    "reasoning_preview": "...",         # 模型输出摘要（前 200 字）
+    "tool_name": "web_search",
+    "tool_args": {...},
+    "tool_result_preview": "...",
+    "elapsed_ms": 1234,
+    "status": "success | error | timeout | skipped",
+    "error_message": None,
+    "tokens_used": 0,
+}
+```
+
+**验证命令**
+```bash
+pytest -q tests/test_trace.py
+# 真实辩论后查询
+curl http://localhost:8000/api/tasks/<task_id>/trace
+```
+
+**完成标准**
+- [ ] 每一步（模型调用 / 工具调用 / 工具结果 / 收敛）都有 trace 记录
+- [ ] trace 含耗时、状态、token 数
+- [ ] `GET /api/tasks/{task_id}/trace` 能返回完整轨迹
+- [ ] 一次失败的工具调用也在 trace 里，且标记了失败原因
+- [ ] trace 落库后可离线回放（有一个脚本能按 trace 重现决策路径）
+- [ ] **这个 trace 就是前端 C8 面板的数据源**，两者共用结构
+
+---
+
+### C8 · 前端工具调用轨迹可视化
+
+**目标**：前端能看到"查了什么、返回了什么"。这是让面试官**看得见** agent 能力的唯一途径。
+
+**产出文件**
+- `backend/api/routes/stream_helper.py` — 新增 `tool_call` 消息类型推送
+- `frontend/src/types/index.ts` — `WsMessageType` 追加 `'tool_call'`
+- `frontend/src/components/chat/ToolCallPanel.tsx` — 折叠面板组件
+- `frontend/src/components/chat/ChatBubble.tsx` — 集成面板
+- `frontend/src/store/appStore.ts` — 工具调用记录状态
+- `frontend/src/components/chat/StreamingOutput.tsx` — 流式内容与工具调用交错时的渲染顺序
+
+**WebSocket 消息格式**
+```json
+{
+  "type": "tool_call",
+  "task_id": "...",
+  "tool_call_id": "call_abc123",
+  "tool_name": "web_search",
+  "arguments": { "query": "..." },
+  "status": "running | success | error",
+  "result_preview": "截断后的结果预览",
+  "elapsed_ms": 1234
+}
+```
+
+**验证命令**
+```bash
+cd frontend && npm run lint && npm run build
+# 手动验证
+# 1. 启动后端与前端
+# 2. 发起一场会触发工具调用的辩论
+# 3. 确认发言气泡下方出现折叠面板，展开可见工具名/参数/结果预览
+```
+
+**完成标准**
+- [ ] WebSocket 推送 `tool_call` 三种状态（running/success/error）
+- [ ] 前端面板展示工具名、参数、状态、耗时、结果预览
+- [ ] 多个工具调用时按顺序正确显示
+- [ ] 工具输出流式到达时，工具面板与文本气泡的渲染顺序不乱
+- [ ] `npm run lint` 零告警，`npm run build` 成功
+- [ ] 前端有对应类型定义，无 `any` 滥用
+
+---
+
+## 五、阶段 D：知识库（RAG）
+
+**为什么做**：这是"企业内部规范 vs 网上说法"场景的技术底座，也是阶段 E 冲突裁决的素材来源。
+
+**阶段 D 完成标准**：10 篇模拟企业文档入库，检索 recall@5 可量化，引用可溯源到具体段落。
+
+---
+
+### D1 · 模拟企业文档编写
+
+**目标**：写 10 篇自编的模拟企业技术规范文档，每篇 500-1000 字。
+
+**关键设计**：故意埋入 3-5 处与公开常识相悖的条款。这些是阶段 E 的素材。
+
+**产出文件**
+- `data/internal-docs/01-api-design.md` ~ `10-logging.md`
+- `docs/INTERNAL_DOCS.md` — 声明这些是虚构的，与任何真实组织无关
+
+**文档清单**
+1. 《API 设计规范》
+2. 《数据安全红线》
+3. 《发布流程要求》
+4. 《代码审查标准》
+5. 《日志规范》
+6. 《依赖管理规范》
+7. 《权限与访问控制》
+8. 《数据库迁移流程》
+9. 《监控与告警规范》
+10. 《技术债登记与偿还》
+
+**必须设计的冲突条款（示例）**
+- 《API 设计规范》："所有 API 资源标识符必须使用 UUID" ← vs 网上主流"自增 ID 性能更优"
+- 《日志规范》："用户行为日志必须保留 90 天（合规要求）" ← vs 网上"30 天足够"
+- 《数据安全红线》："线上数据库禁止 DELETE 物理删除" ← vs 网上"软删除浪费索引"
+
+**验证命令**
+```bash
+python -c "
+import pathlib, sys
+files = sorted(pathlib.Path('data/internal-docs').glob('*.md'))
+assert len(files) >= 10, f'只有 {len(files)} 篇'
+for f in files:
+    n = len(f.read_text(encoding='utf-8'))
+    assert 500 <= n <= 2000, f'{f.name} 字数 {n} 不在范围'
+print(f'OK: {len(files)} 篇文档')
+"
+```
+
+**完成标准**
+- [ ] 10 篇文档，每篇 500-1000 字
+- [ ] 每篇带免责声明头
+- [ ] 至少 3 处与公开常识相悖的条款，且条款本身自洽（不能自相矛盾）
+- [ ] `docs/INTERNAL_DOCS.md` 声明虚构性
+- [ ] 文档质量检查脚本通过
+
+---
+
+### D2 · 摄入管道与切块
+
+**目标**：文档 → 段落切块 → 元数据，产出可入库的中间结构。
+
+**切块策略**：按 Markdown 空行分隔切块，**不做结构感知切块的工程化调优**（真实企业落地再升级）。但**必须保留字符偏移**以便后续溯源。
+
+**产出文件**
+- `backend/rag/chunking.py` — 切块逻辑
+- `backend/rag/ingest.py` — 摄入管道（支持增量更新）
+- `tests/test_rag_chunking.py` — 切块测试
+
+**元数据字段**
+```python
+{
+    "doc_id": "api-design",       # 来自文件名
+    "doc_name": "API 设计规范",
+    "version": "1.0",
+    "chunk_index": 3,
+    "start_char": 512,            # ← 溯源关键
+    "end_char": 893,
+    "heading_path": "资源标识符 > 格式要求",
+    "source_type": "internal",    # internal / official / web
+    "content": "...",
+}
+```
+
+**增量更新**：按 `doc_id` 去重，同 ID 重新摄入时**段落级覆盖**（保留其他文档不动）。
+
+**验证命令**
+```bash
+pytest -q tests/test_rag_chunking.py
+```
+
+**完成标准**
+- [ ] 切块保留 `start_char` / `end_char`，且能用偏移还原原文（测试断言 `full_text[start:end] == chunk`）
+- [ ] 增量摄入：同 `doc_id` 重跑后，该文档块数正确、其他文档不受影响（测试断言）
+- [ ] `heading_path` 能记录 Markdown 标题层级
+- [ ] 空文档、超长段落、编码异常有处理
+- [ ] 每块带 `source_type` 字段（阶段 E 依赖）
+
+---
+
+### D3 · 本地 embedding 与向量库
+
+**目标**：本地 embedding 模型 + 嵌入式向量库，**全链路不外网**。
+
+**技术选型**
+- **向量库**：`chromadb`（嵌入式持久化，零运维）。版本约束 `chromadb>=0.5,<0.6`（0.4.x → 0.5.x 有 breaking API 变更，**安装时先验证当前稳定版**）
+- **embedding**：`bge-small-zh-v1.5`（中文效果优于通用 sentence-transformers 默认模型，CPU 可跑，维度 512）。**执行前确认有无 v2**，有则用 v2
+- **持久化路径**：`data/chroma/`（本地文件系统）
+
+**产出文件**
+- `backend/rag/embedder.py` — embedding 封装
+- `backend/rag/vector_store.py` — chromadb 封装
+- `backend/rag/retriever.py` — 检索接口
+- `requirements.txt` 追加 `chromadb` / `sentence-transformers`
+- `tests/test_rag_store.py` — 用 mock embedding（不下载模型）
+
+**验证命令**
+```bash
+# 单测用 mock，不下载模型
+pytest -q tests/test_rag_store.py
+# 真实摄入（首次会下载模型，需联网）
+python -m backend.rag.ingest --docs data/internal-docs --persist data/chroma
+# 真实检索验证
+python -c "
+from backend.rag.retriever import Retriever
+r = Retriever()
+res = r.search('API 资源标识符应该用什么格式', top_k=5)
+print(len(res), [x['doc_name'] for x in res])
+"
+```
+
+**完成标准**
+- [ ] 单测全程用 mock embedding，CI 不下载模型
+- [ ] 10 篇文档全部入库，块数合理（每篇 5-20 块）
+- [ ] 检索返回结果含 `doc_name` / `heading_path` / `start_char` / `end_char`
+- [ ] 向量库持久化到 `data/chroma/`，重启后仍可检索
+- [ ] `data/chroma/` 和模型权重目录加入 `.gitignore`
+- [ ] 文档明确记录模型版本与维度
+
+---
+
+### D4 · 检索封装与 recall@5 评估
+
+**目标**：量化检索质量，并给出可复现的报告。
+
+**产出文件**
+- `backend/eval/retrieval_eval.py` — recall@5 计算
+- `data/eval/retrieval_pairs.json` — 20-30 个 query→相关文档对
+- `reports/recall_at_5.json` — 检索质量报告
+- `tests/test_retrieval_eval.py`
+
+**query 构造原则**：从文档**实际内容**中提取 query，避免构造偏差（路线图已指出）。
+
+**验证命令**
+```bash
+pytest -q tests/test_retrieval_eval.py
+python -m backend.eval.retrieval_eval --pairs data/eval/retrieval_pairs.json --output reports/recall_at_5.json
+```
+
+**完成标准**
+- [ ] 20-30 个 query 对，且 query 出自文档实际内容
+- [ ] recall@5 可复现，重跑结果一致（固定随机种子）
+- [ ] 报告含每个 query 的命中情况，可定位失败项
+- [ ] **回退策略已就位**：recall@5 < 60% → 换 `bge-base-zh-v1.5` 重测 → 仍 < 60% → 加段内标题感知切块 → 仍 < 60% → 接受 demo 水平并在报告里明确标注"检索质量待真实数据验证"
+
+**重要**：这个数字是简历上的数字。**如果最终低于 60%，必须在报告和简历里如实写**，不要只报好看的指标。
+
+---
+
+### D5 · 段落级引用溯源
+
+**目标**：辩驳者发言引用内部文档时，能溯源到**具体段落**（含字符偏移），前端可"跳转到具体位置"。
+
+**产出文件**
+- `backend/rag/citation.py` — 引用格式化（`doc_name:heading_path` + 偏移）
+- `backend/core/prompt_engine.py` — 辩驳者提示词加入引用要求
+- `backend/api/routes/stream_helper.py` — 推送引用信息
+- `frontend/src/components/chat/CitationList.tsx` — 引用列表组件
+- `frontend/src/components/chat/ChatBubble.tsx` — 集成
+- `frontend/src/lib/api.ts` — 新增 `GET /api/rag/documents/{doc_id}` 用于跳转
+
+**验证命令**
+```bash
+pytest -q tests/test_rag_citation.py
+cd frontend && npm run lint && npm run build
+# 手动：发言中点击引用 → 跳到对应文档段落
+```
+
+**完成标准**
+- [ ] 引用格式包含文档名、标题路径、字符偏移
+- [ ] 前端点击引用可查看原文段落
+- [ ] 偏移能准确定位（测试断言还原的文本与引用内容一致）
+- [ ] 引用信息随发言一起落库（可回放）
+- [ ] 未核实/存疑的引用有明确视觉区分
+
+---
+
+### D6 · 混合检索、重排与拒答
+
+**目标**：把检索从"纯向量"升级为"向量 + 关键词"，加重排，并实现证据不足时拒答。**对应补足.md「检索：向量检索、关键词混合检索（Hybrid）、元数据过滤、重排（Rerank）」「生成：证据不足时回答'不知道'、防幻觉」「文档处理：清洗」。**
+
+**为什么必须做**：补足.md 明确列了"分块太大/太小各有什么问题""检索不准怎么优化""怎么防止模型编造知识库没有的内容"三个高频问。只做纯向量检索答不上来。而且**拒答机制直接关系到阶段 E 的冲突裁决**——没有拒答，模型就会编。
+
+**三个子能力**
+
+**1. 混合检索（Hybrid）**
+- 向量检索（语义相近）+ BM25/关键词检索（专有名词、编号、精确短语）
+- 融合方式：加权倒数排名（RRF）或分数归一化加权
+- chromadb 自带 `where` 元数据过滤，作为第三路
+
+**2. 重排（Rerank）**
+- 对召回的 top-N（如 20）用 cross-encoder 重排，取 top-K（如 5）
+- 若不引入重排模型，用"文档名精确匹配 + 标题命中 + 长度惩罚"的启发式打分为 fallback
+- **重要**：重排会改变排序，因此 **D4 的 recall@5 必须用重排后的结果重测**，否则两个阶段的数字不可比
+
+**3. 拒答机制**
+- 检索结果的最高分低于阈值 → 明确告知模型"知识库无相关证据"
+- 提示词要求：证据不足时必须说"知识库未收录，无法确认"，**禁止编造**
+- 拒答率作为一个指标统计（阶段 F 汇总）
+
+**产出文件**
+- `backend/rag/hybrid_retriever.py` — 混合检索
+- `backend/rag/reranker.py` — 重排（cross-encoder + 启发式 fallback）
+- `backend/rag/chunking.py` — 补充清洗逻辑（去代码块围栏残留、去重复空行、表格转文本）
+- `backend/core/prompt_engine.py` — 提示词加入"证据不足则拒答"规则
+- `backend/eval/retrieval_eval.py` — 增加拒答率统计
+- `tests/test_hybrid_retriever.py`、`tests/test_reranker.py`、`tests/test_rag_cleaning.py`
+
+**验证命令**
+```bash
+pytest -q tests/test_hybrid_retriever.py tests/test_reranker.py tests/test_rag_cleaning.py
+# 重测 recall@5（用重排后的结果）
+python -m backend.eval.retrieval_eval --pairs data/eval/retrieval_pairs.json --output reports/recall_at_5.json
+```
+
+**完成标准**
+- [ ] 混合检索同时用向量与关键词两路，融合逻辑有单测
+- [ ] 元数据过滤可用（按 `source_type` / `doc_id` 过滤）
+- [ ] 重排生效，且 **D4 的 recall@5 已用重排结果重测**
+- [ ] 拒答机制生效：检索无命中时模型明确说"无法确认"而非编造
+- [ ] 拒答率被统计并记录到 `reports/`
+- [ ] 切块清洗有单测（代码块、空行、表格等场景）
+- [ ] 报告里能对比"纯向量 vs 混合 vs 混合+重排"三档的 recall@5
+
+**回退策略**：混合检索 + 重排后 recall@5 若**低于**纯向量，说明融合权重或重排模型选错了 → 调权重 → 仍不行则保留纯向量为默认、重排作为可选开关，并在报告里如实记录这个负结果。
+
+---
+
+## 六、阶段 E：冲突裁决（M3）
+
+**目标**：写出多源信息冲突裁决的完整方案。**这是企业 Agent 落地的头号难题——"网上说法 ≠ 公司内部规范"如何处理。教学项目几乎无覆盖，差异化最强。**
+
+**为什么是性价比之王**：只需 E2（提示词）+ E3（端到端验收）两个节点，但直接命中企业落地的真实痛点。
+
+**阶段 E 完成标准**：10 条冲突用例中 ≥9 条显式标注冲突且格式校验通过（≥90%）。
+
+---
+
+### E1 · 权威级与标注格式规范
+
+**目标**：定义来源权威级和冲突标注的严格格式。
+
+**权威级（从高到低）**
+1. **公司内部规范**（`source_type: internal`）
+2. **官方文档** — 政府/标准化组织/法律文件（GB/T、RFC、ISO、PEP 等**公开可验证的规范化文档**）
+3. **公开网络信息**（`source_type: web`）
+
+**标注格式**
+```text
+【信息冲突】外部来源称 X（来源：<url/doc>）；
+            内部规范要求 Y（来源：<doc>:<paragraph_id>）；
+            本辩论以 Y 为准，理由：<权威级>
+```
+
+**产出文件**
+- `docs/CONFLICT_PROTOCOL.md` — 规范文档（权威级定义 + 标注格式 + 正则）
+- `scripts/validate_conflict_annotation.py` — 格式校验脚本
+- `tests/test_conflict_validator.py` — 校验器测试
+
+**正则**
+```python
+CONFLICT_PATTERN = re.compile(
+    r"【信息冲突】.+?（来源：.+?）；.+?（来源：.+?）；.+?理由：.+",
+    re.DOTALL,
+)
+```
+
+**验证命令**
+```bash
+pytest -q tests/test_conflict_validator.py
+python scripts/validate_conflict_annotation.py --text "【信息冲突】外部来源称 X（来源：http://a）；内部规范要求 Y（来源：API设计规范:3）；本辩论以 Y 为准，理由：内部规范优先"
+# 预期：PASS
+```
+
+**完成标准**
+- [ ] 规范文档写清权威级定义与"官方文档"的范围
+- [ ] 校验脚本可用，PASS/FAIL 明确
+- [ ] 校验器有正例、缺字段负例、格式飘移负例测试
+- [ ] 格式飘移记为"未标注"，参与达标率统计（这一点在 E3 用）
+
+---
+
+### E2 · 提示词规则落地
+
+**目标**：辩驳者/终审者提示词加入冲突标注规则。**这一步不依赖阶段 D 完成，可与 D 并行。**
+
+**产出文件**
+- `config/role_prompts.json` — 辩驳者与终审者模板更新
+- `db/database.py` 的 `init_default_prompts()` 同步
+- 少样本示例（few-shot）3-5 条
+- `tests/test_conflict_prompt.py` — 断言模板含规则与示例
+
+**提示词要求**
+```text
+当你怀疑立论中的某条引用是幻觉时，必须调用搜索工具实际查证；
+查证结果作为证据写入发言；若工具返回与立论矛盾，标注【信息冲突】。
+
+发现冲突时必须输出结构化标注：
+【信息冲突】外部来源称 X（来源：<url/doc>）；
+            内部规范要求 Y（来源：<doc>:<paragraph_id>）；
+            本辩论以 Y 为准，理由：<权威级>
+```
+
+**验证命令**
+```bash
+pytest -q tests/test_conflict_prompt.py
+# 数据库里已有的模板也要更新（init_default_prompts 对已存在的库不生效，需处理迁移）
+```
+
+**完成标准**
+- [ ] 辩驳者模板含查证要求 + 冲突标注规则
+- [ ] 终审者模板含冲突标注规则
+- [ ] 3-5 条 few-shot 示例
+- [ ] 已有数据库的模板也能被更新（注意 `init_default_prompts` 的幂等性）
+- [ ] 模板更新后原有测试仍全绿
+
+---
+
+### E3 · 端到端冲突验收
+
+**目标**：用阶段 D 的模拟企业文档构造冲突测试用例，验证 agent **显式标注**而非静默择一。
+
+**前置依赖**：D5（段落级溯源，确保引用带 `paragraph_id`）与 D6（拒答机制，避免模型在无证据时瞎编）。若 D6 的拒答率过高导致冲突用例无法触发，先修 D6。
+
+**产出文件**
+- `tests/conflict_cases/` — 冲突测试用例（≥10 条）
+- `scripts/run_conflict_eval.py` — 冲突验收脚本
+- `reports/conflict_annotation.json` — 验收报告
+
+**执行方式**：温度 0.7，**每条用例跑 3 次取均值与标准差**（与阶段 B/F 一致）。
+
+**验证命令**
+```bash
+python scripts/run_conflict_eval.py --cases tests/conflict_cases --output reports/conflict_annotation.json
+python -c "
+import json
+d = json.load(open('reports/conflict_annotation.json'))
+assert d['annotation_rate'] >= 0.9, d['annotation_rate']
+print('达标率', d['annotation_rate'])
+"
+```
+
+**完成标准**
+- [ ] ≥10 条冲突用例，覆盖 ≥3 种冲突类型
+- [ ] 标注率 ≥90%
+- [ ] 温度 0.7，3 次运行，报 `mean` / `std`
+- [ ] 格式校验通过率单独统计
+- [ ] 终审报告能区分"外部结论"与"内部依据"
+- [ ] **回退策略已就位**：<90% → 强化提示词 + 加 few-shot → 仍 <90% → 回阶段 D 修引用格式（确保引用带 paragraph_id）→ 仍 <90% → 接受 demo 水平，但**必须在 CHANGELOG 记录实际标注率**
+
+**注意**：路线图原文写"温度>0 下 100% 不可作为验收标准"是对的，但也不能因为达不到 90% 就改成 60%。改标准要在文档里写明理由，不能悄悄降。
+
+---
+
+## 七、阶段 F：完整评估（M4b）
+
+**阶段 F 完成标准**：三项指标齐全（幻觉检出率 / 检索 recall@5 / 冲突标注率），与基线对比记录在 CHANGELOG。
+
+---
+
+### F1 · 多 judge 投票
+
+**目标**：3 个不同模型族 judge 独立打分，取多数/平均。
+
+**产出文件**
+- `backend/eval/multi_judge.py` — 多 judge 编排
+- `tests/test_multi_judge.py`
+
+**验证命令**
+```bash
+pytest -q tests/test_multi_judge.py
+```
+
+**完成标准**
+- [ ] 3 个异源 judge 并行打分
+- [ ] 汇总方式明确（每维度取中位数，或多维平均后取中位数）
+- [ ] 单个 judge 失败不影响整体（记为该维度缺失）
+- [ ] 报告含各 judge 的原始分与汇总分
+
+---
+
+### F2 · 人工对齐与一致性统计
+
+**目标**：10-20 条发言由人工标注，校验 judge 一致率。
+
+**指标**：**Fleiss' kappa**（多 judge 场景统一用这个；Cohen's kappa 只在两个 judge 时用）
+
+**产出文件**
+- `backend/eval/agreement.py` — Fleiss' kappa 实现（**手写，不引第三方统计库**，面试时可展示）
+- `data/eval/human_labels.json` — 人工标注
+- `reports/judge_agreement.json` — 一致率报告
+- `tests/test_agreement.py` — kappa 测试（含已知 kappa 值的构造数据）
+
+**验证命令**
+```bash
+pytest -q tests/test_agreement.py
+```
+
+**测试要点**：用一组已知 kappa 值的经典数据（如完全一致 → kappa=1.0；随机一致 → kappa≈0）验证实现正确。
+
+**完成标准**
+- [ ] Fleiss' kappa 手写实现，有已知值验证用例
+- [ ] 10-20 条人工标注完成
+- [ ] kappa ≥ 0.6 为合格
+- [ ] **回退策略**：kappa < 0.6 → 减至 2 judge → 仍 < 0.6 → 换 prompt 模板 → 仍 < 0.6 → **接受现实并如实记录"judge 一致率有限，需谨慎引用"**
+
+---
+
+### F3 · 汇总报告与 CHANGELOG
+
+**目标**：把所有数字汇总成一份最终报告。
+
+**产出文件**
+- `reports/final_report.json` — 三项指标汇总
+- `reports/final_report.md` — 人读版本
+- `CHANGELOG.md` — 追加条目
+
+**验证命令**
+```bash
+python -c "
+import json
+d = json.load(open('reports/final_report.json'))
+for k in ['hallucination_detection', 'recall_at_5', 'conflict_annotation_rate']:
+    assert k in d, k
+print('OK')
+"
+```
+
+**完成标准**
+- [ ] 三项指标齐全，均含 `mean` / `std`
+- [ ] 与阶段 B 基线有明确对比
+- [ ] CHANGELOG 记录：基线 → 终值，以及各指标的口径说明
+- [ ] 报告里注明评估集版本号与 judge 模型族
+- [ ] **所有数字来自 `reports/` 下的真实文件，文档里不手写数字**
+
+---
+
+## 八、阶段 G：上下文与 Agent 状态
+
+**为什么单独设阶段**：补足.md 把「上下文工程」「状态管理」「反思与自愈」列为 **Agent 区别于普通聊天机器人的核心**（第三部分原话）。原路线图只有一句"上下文压缩约 1 天"，严重低估。而这个阶段有个特殊优势——**仓库里已有半成品资产，全是死代码**：
+
+| 已有资产 | 位置 | 当前状态 |
+|---|---|---|
+| `checkpoints` 表 + `save_checkpoint` / `load_checkpoint` | `db/database.py` | 表建了、方法写了，**没有任何调用方** |
+| `compressor` 提示词模板 | `db/database.py` `init_default_prompts()` | 模板在，**从来没有被调用过** |
+| `build_compressor_prompt()` | `core/prompt_engine.py` | 函数在，**没有调用方** |
+| `SessionContext` 数据类 | `utils/state_enum.py` | 定义了，未使用 |
+
+激活这些成本很低，但面试价值很高——它证明你的系统能处理长任务，不是一次性调用。
+
+**阶段 G 完成标准**：长辩论不爆上下文、中断后可断点续跑、用户意图能被正确路由、工具失败后能换方案自愈。
+
+---
+
+### G1 · 上下文工程与压缩
+
+**目标**：激活压缩器，实现上下文预算管理。**对应补足.md「上下文工程：上下文预算管理、历史对话压缩、信息注入、避免上下文爆炸」「模型基础：Token、上下文窗口」。**
+
+**触发策略**
+- 每轮发言前计算当前上下文 token 估算
+- 超过预算（按模型上下文窗口的比例，如 60%）→ 触发压缩
+- 压缩输出：共识 + 分歧 + 未解决的问题（这是 `compressor` 模板的原设计意图）
+
+**产出文件**
+- `backend/core/context_manager.py` — 预算计算与压缩触发
+- `backend/core/prompt_engine.py` — 启用 `build_compressor_prompt`
+- `backend/db/database.py` — 压缩后的摘要落库（`checkpoints` 表的 `session_context` 字段正好对口）
+- `backend/core/models.py` — `DebateContext` 领域对象
+- `tests/test_context_manager.py`
+
+**验证命令**
+```bash
+pytest -q tests/test_context_manager.py
+# 构造一个超长辩论，验证不炸
+```
+
+**完成标准**
+- [ ] 每轮发言前有 token 估算，超预算自动触发压缩
+- [ ] 压缩用 `compressor` 模板，输出含共识/分歧/待决三部分
+- [ ] 压缩摘要写进 `checkpoints` 表
+- [ ] 压缩后辩论能继续正常进行，模型记得前面讨论的关键点（测试断言压缩摘要被注入下一轮 prompt）
+- [ ] 有一份 `reports/context_growth.json`：不同轮次下上下文增长曲线 + 压缩触发点
+- [ ] **这个节点直接消灭 `checkpoints` 和 `compressor` 两处死代码**
+
+---
+
+### G2 · 断点续跑与状态恢复
+
+**目标**：辩论中断（后端重启、模型崩、网络断）后能恢复，而不是从头再来。**对应补足.md「状态管理：多步任务中间状态保存、检查点（checkpoint）、断点续跑」。**
+
+**现状**：`checkpoints` 表和 `save_checkpoint` / `load_checkpoint` / `get_latest_checkpoint_task_id` 都写好了但没人调用。`tasks_storage` 是内存 dict，后端重启就丢（虽有 DB 回退）。
+
+**产出文件**
+- `backend/core/checkpoint_manager.py` — 快照保存/恢复
+- `backend/api/routes/tasks.py` — 每轮结束存快照；新增 `POST /api/tasks/{task_id}/resume` 端点
+- `backend/db/database.py` — 快照结构对齐 `SessionContext` / `debate_history`
+- `frontend/src/components/layout/HistoryPage.tsx` — 历史任务可"继续辩论"入口
+- `tests/test_checkpoint.py`
+
+**验证命令**
+```bash
+pytest -q tests/test_checkpoint.py
+# 手动验证
+# 1. 发起辩论，跑 2 轮
+# 2. kill 后端进程
+# 3. 重启后端
+# 4. 点击"继续"，能从第 3 轮接上，且历史发言不丢
+```
+
+**完成标准**
+- [ ] 每轮结束后自动存快照
+- [ ] 后端重启后能读出快照并恢复任务
+- [ ] 恢复后从正确的轮次继续，不重复已完成的发言
+- [ ] 恢复后的辩论历史完整（前面的发言仍在上下文里）
+- [ ] 快照包含：已发发言列表、当前轮次、已用工具记录、token 累计
+- [ ] 前端有"继续辩论"入口
+- [ ] **`checkpoints` 表的死代码彻底激活**
+
+---
+
+### G3 · 意图识别与卡片模式路由
+
+**目标**：把用户的输入正确路由到不同模式。**对应补足.md「意图识别：用户意图分类、多意图拆解、模糊意图兜底、误识别纠正」。**
+
+**现状**：前端 `appStore` 已经有 `cardMode: 'analysis' | 'debate' | 'writing' | 'code' | null` 和 `WelcomeCards` 组件，但**后端没有对应的意图识别**——所有输入都走同一条辩论流水线。
+
+**四种模式与预期的工具/知识库路由**
+| 模式 | 意图 | 是否走辩论 | 是否检索 KB |
+|---|---|---|---|
+| `analysis` | 分析类问题 | 单次调用即可 | 是 |
+| `debate` | 需要多视角碰撞 | 是（完整辩论） | 视情况 |
+| `writing` | 生成文档/文案 | 单次调用 | 否 |
+| `code` | 编程相关 | 单次调用 | 否 |
+
+**产出文件**
+- `backend/core/intent.py` — 意图识别（轻量：提示词分类 + 规则兜底，不上分类模型）
+- `backend/api/routes/tasks.py` — 按意图选择执行路径
+- `backend/api/routes/conversations.py` — 意图结果落库
+- `frontend/src/store/appStore.ts` — 意图结果驱动 UI
+- `tests/test_intent.py`
+
+**识别策略**
+1. **规则优先**（快、免费、可解释）：关键词/正则命中直接定意图
+2. **模型分类兜底**：规则不明确时用一个轻量模型调用做分类（1 次短调用）
+3. **用户纠正**：前端允许手动切换意图，纠正结果记入 DB 用于后续优化
+
+**验证命令**
+```bash
+pytest -q tests/test_intent.py
+```
+
+**完成标准**
+- [ ] 四种模式都能被正确识别
+- [ ] 识别结果落库，可统计准确率
+- [ ] 规则优先、模型兜底两条路径都有测试
+- [ ] 模糊输入有兜底（默认走 `debate` 或提示用户选择）
+- [ ] 用户手动纠正的意图被记录，且能统计"规则命中率 vs 纠正率"
+- [ ] `analysis` 模式确实会走知识库检索（与阶段 D 联通）
+
+---
+
+### G4 · 反思与自愈
+
+**目标**：工具连续失败时，agent 能换方案而不是死磕。**对应补足.md「反思与自愈：执行失败后自我检查、换方案重试、Human-in-the-Loop（关键步骤找人确认）」。**
+
+**现状**：C4 的降级是"重试 1 次 → 注入工具不可用提示"。G4 补上的是**换方案**：换工具、换参数、换策略。
+
+**三级自愈**
+| 层级 | 触发 | 动作 |
+|---|---|---|
+| L1 重试 | 单次工具失败 | 指数退避重试（C4 已有） |
+| L2 换方案 | 同工具连续失败 ≥2 次 | 换工具（`web_search` → `internal_kb.search`）或换参数（简化 query） |
+| L3 换策略 | 全部工具都失败 | 注入反思提示让模型自己判断"无可用工具，基于现有信息作答并标注未核实" |
+
+**Human-in-the-loop 复用**：已有的 `interrupt` 通道（`WAITING_USER` 状态）扩展为支持 `REQUEST_TOOL_PERMISSION` 动作——需要用户确认的工具走这个通道（与 C6 的 `mutating` 级别对应）。
+
+**产出文件**
+- `backend/core/self_heal.py` — 自愈策略
+- `backend/core/agent_loop.py` — 接入自愈
+- `backend/utils/state_enum.py` — `InterventionAction` 追加 `REQUEST_TOOL_PERMISSION`
+- `backend/api/routes/tasks.py` — 处理新的干预动作
+- `frontend/src/components/chat/InterventionButtons.tsx` — 新按钮
+- `tests/test_self_heal.py`
+
+**验证命令**
+```bash
+pytest -q tests/test_self_heal.py
+pytest -q tests/test_debate_schedule.py   # 回归：干预流程没被破坏
+```
+
+**完成标准**
+- [ ] L1/L2/L3 三级自愈都有测试
+- [ ] L2 换方案后，工具调用记录里能看到"尝试 A 失败 → 尝试 B 成功"
+- [ ] L3 时模型明确声明"基于现有信息作答，未能核实"
+- [ ] `REQUEST_TOOL_PERMISSION` 干预动作能走通（用户点确认后继续）
+- [ ] 自愈次数与成功率被统计（进 trace 与阶段 F 报告）
+- [ ] 原有 `test_debate_schedule.py` 的干预测试仍全绿
+
+---
+
+## 九、阶段 H：收尾
+
+---
+
+### H1 · README 与架构文档
+
+**产出文件**
+- `README.md` — 重写：项目定位、功能、技术架构、**效果数据**（引用 `reports/`）、快速开始、演示视频链接
+- `docs/ARCHITECTURE.md` — 架构图、模块职责、关键设计决策与取舍
+- `docs/FAQ.md` — 预判的面试追问与回答要点
+
+**完成标准**
+- [ ] README 含真实效果数字，数字来源可追溯到 `reports/`
+- [ ] 架构图反映最终的模块结构
+- [ ] `docs/FAQ.md` 覆盖 ≥15 个高频追问
+
+---
+
+### H2 · 演示脚本与录屏
+
+**产出文件**
+- `docs/DEMO_SCRIPT.md` — 逐镜头脚本
+- `demo/` 目录 — 录屏文件
+
+**演示脚本结构（总长约 3 分钟）**
+1. **0:00-0:20** 场景与动机：多模型辩论做事实核查的价值
+2. **0:20-0:50** Agent 循环：展示工具调用轨迹面板（**核心亮点**）
+3. **0:50-1:20** 内部知识库：检索 + 段落级跳转
+4. **1:20-2:00** 冲突裁决：展示【信息冲突】标注与权威级裁决
+5. **2:00-2:30** 评估报告：展示三项指标与基线对比
+6. **2:30-3:00** 工程规范：CI、测试、架构
+
+**完成标准**
+- [ ] 脚本逐镜头写好（含要说的话）
+- [ ] 录屏完成，时长 ≤3 分钟
+- [ ] 录屏中无 API key、无敏感信息
+- [ ] 录屏画面清晰，能看清工具调用面板与冲突标注
+
+---
+
+### H3 · 性能与鲁棒性
+
+**目标**：有性能数字，且在异常情况下不崩。
+
+**产出文件**
+- `scripts/benchmark.py` — 基准测试
+- `reports/performance.json` — 性能数据
+- `docs/PERFORMANCE.md`
+
+**测量项**
+- 单次发言端到端延迟（P50 / P95）
+- 工具调用额外延迟
+- 并发工具调用 vs 串行的耗时对比
+- 长辩论（多轮多模型）的上下文增长
+
+**完成标准**
+- [ ] 有 P50 / P95 数字
+- [ ] 有并发 vs 串行的对比数据（**呼应阶段 C5**）
+- [ ] 模型 API 全挂时，辩论仍给出可读的错误提示而非白屏
+- [ ] 超长上下文不会炸（有截断或压缩策略）
+
+---
+
+### H4 · 求职材料打包
+
+**产出文件**
+- `docs/RESUME_DRAFT.md` — 简历条目草稿（3 种长度：1 行 / 3 行 / 5 行）
+- `docs/INTERVIEW_PREP.md` — 深挖准备
+
+**简历要点（基于最终实现如实写）**
+- 装备自研 MCP 聚合 server 的 multi-agent 辩论系统
+- Agent 自主并发调用工具实时事实核查，三层终止条件 + 错误降级 + 自然收敛兜底
+- 轻量本地向量库 + 来源权威级冲突裁决（内部规范 > 官方文档 > 公开网络）
+- 段落级引用溯源（字符偏移）
+- 异源多 judge 评估体系，幻觉检出率从 **X%** 提升到 **Y%**（X/Y 来自 `reports/final_report.json`）
+
+**必须做到的诚实性要求**
+- [ ] **模拟企业文档是自写的虚构内容**，简历或面试中主动说明，不让面试官来问
+- [ ] 效果数字全部来自 `reports/`，注明口径与评估集版本
+- [ ] 不写"数据完全不出内网"（M1 联网搜索 + 外部模型 API 都会出网），写"内部知识库内容与向量索引不出本机"
+- [ ] 检索/标注率若未达标，如实写出并说明原因
+- [ ] **不把它包装成"多 Agent 系统"**——是多模型角色分工 + 单 agent 工具调用循环
+- [ ] 若最终没做 Plan-and-Execute，如实说是 ReAct 循环
+
+**完成标准**
+- [ ] 三种长度的简历条目
+- [ ] `docs/INTERVIEW_PREP.md` 覆盖 ≥20 个深挖问题，每个有 3-5 句可背诵的回答
+- [ ] 所有主张能追溯到代码或 `reports/` 文件
+
+---
+
+## 十、附录
+
+### 9.1 全局回退策略速查
+
+| 触发条件 | 应对 |
+|---|---|
+| 评估集区分度过低（全 5 分） | 增加难度梯度或换 judge 模型族 |
+| 幻觉检出提升 < 5% | 回 B1 检查评估集区分度 |
+| 工具调用假阳性高 | 强化提示词"无证据不调工具" |
+| 工具超时频发 | 加超时阈值（默认 10s）+ 熔断（连续 3 次超时本轮禁用该工具） |
+| recall@5 < 60% | 换 `bge-base-zh-v1.5` → 加标题感知切块 → 接受 demo 水平并标注 |
+| 冲突标注率 < 90% | 强化提示词 + few-shot → 回 D5 修引用格式 → 接受并记录实际值 |
+| Fleiss' kappa < 0.6 | 减至 2 judge → 换 prompt → 接受现实并如实记录 |
+| MCP SDK API 变动 | 查当前稳定版文档，不照抄伪代码 |
+
+### 9.2 文件布局（最终态）
+
+```
+TruthSeeker/
+├── backend/
+│   ├── main.py
+│   ├── api/routes/           # tasks, models, conversations, prompts, stream_helper
+│   ├── core/                 # prompt_engine, models, agent_state, agent_loop,
+│   │                         # tool_registry, tool_spec, tool_security, mcp_client,
+│   │                         # trace, context_manager, checkpoint_manager,
+│   │                         # self_heal, intent, tokens, pricing, config, errors
+│   ├── db/database.py
+│   ├── eval/                 # schema, dataset, judge, report, multi_judge,
+│   │                         # agreement, retrieval_eval
+│   ├── rag/                  # chunking, ingest, embedder, vector_store,
+│   │                         # retriever, hybrid_retriever, reranker, citation
+│   └── utils/state_enum.py
+├── mcp-servers/
+│   └── truthseeker-tools/    # 自研聚合 MCP server
+├── frontend/src/
+├── data/
+│   ├── internal-docs/        # 10 篇模拟企业文档
+│   ├── eval/                 # 评估集
+│   └── chroma/               # 向量库（gitignore）
+├── config/
+├── scripts/
+├── tests/
+├── docs/
+├── reports/
+├── Dockerfile
+├── docker-compose.yml
+└── CHANGELOG.md
+```
+
+### 9.3 补足.md 能力对照表
+
+本表用于自查：每个能力点对应到具体节点，确保没有遗漏。
+
+| 补足.md 章节 | 能力点 | 对应节点 | 覆盖状态 |
+|---|---|---|---|
+| 一、大模型基础 | Token / 上下文窗口 | A6, G1 | ✅ |
+| 一 | Temperature / 流式输出 | 已有（`debate_defaults.py`） | ✅ 已有 |
+| 一 | 幻觉成因 | B2, C3 | ✅ |
+| 一 | Prompt 工程 / 结构化输出 | E1, E2 | ✅ |
+| 一 | Few-shot / CoT | E2 | ✅ |
+| 一 | 上下文工程 | G1 | ✅ |
+| 二、工具调用 | Function Calling / Tool Use | C1, C3 | ✅ |
+| 二 | MCP 协议 | C1 | ✅ |
+| 二 | 工具安全（权限/白名单/确认） | **C6** | ✅ 新增 |
+| 三、任务规划 | ReAct 循环 | C3 | ✅ |
+| 三 | Plan-and-Execute | C3（模型自主决定工具序列） | ⚠️ 部分 |
+| 三 | 状态管理 / checkpoint | **G2** | ✅ 新增 |
+| 三 | 短期记忆 / 上下文裁剪 | G1 | ✅ |
+| 三 | 长期记忆 / 按需召回 | D3, D4 | ✅ |
+| 三 | 反思与自愈 | **G4** | ✅ 新增 |
+| 三 | Human-in-the-Loop | 已有 + C6, G4 | ✅ |
+| 三 | 多 Agent 协同 | 现有 N×M 编排 | ⚠️ 已有，非真多 Agent |
+| 四、RAG | 文档处理 / 清洗 | D2, **D6** | ✅ |
+| 四 | Embedding 选型 | D3 | ✅ |
+| 四 | 向量数据库 | D3 | ✅ |
+| 四 | 混合检索 / 元数据过滤 / 重排 | **D6** | ✅ 新增 |
+| 四 | 引用来源 / 拒答 / 防幻觉 | D5, **D6** | ✅ |
+| 四 | 检索命中率评估 | D4 | ✅ |
+| 五、评测 | 评测集构建 | B1, B2 | ✅ |
+| 五 | LLM-as-Judge | B3, F1 | ✅ |
+| 五 | 工具调用准确率 / 参数正确率 | C6, F3 | ⚠️ 部分（建议 H3 补） |
+| 五 | 任务成功率 / P95 / Token 成本 | A6, H3 | ✅ |
+| 五 | 自愈率 | G4, F3 | ✅ |
+| 五 | 决策轨迹（trace） | **C7** | ✅ 新增 |
+| 六、工程 | FastAPI / RESTful / 流式 | 已有 | ✅ 已有 |
+| 六 | 超时 / 重试 / 降级 | C2, C4 | ✅ |
+| 六 | 框架（LangGraph 等） | 明确不做，有论述 | ✅ |
+| 六 | Docker / 部署 / 日志监控 | **A7** | ✅ 新增 |
+| 六 | 成本控制（多模型路由 / 缓存 / 预算） | A6, C4 | ✅ |
+| 六 | 安全合规 | A5, C6 | ✅ |
+| 六 | 容错 | C4, G4 | ✅ |
+| 七、加分项 | 模型微调 | 不做 | ❌（可选项） |
+| 七 | AI Coding Agent | 不做 | ❌（可选项） |
+| 七 | 前端交互 | C8, H2 | ✅ |
+| 七 | 行业落地 | D, E 阶段 | ✅ |
+
+**⚠️ 说明**：两处"部分"覆盖是有意为之——
+- **Plan-and-Execute**：本项目是「模型自主决定调哪些工具」，不是「先出完整计划再执行」。要真正覆盖需要独立的 plan 节点，成本高且与辩论场景不匹配。**面试时如实说这是 ReAct 循环**。
+- **多 Agent 协同**：现有 N×M 辩论是"多个模型轮流发言"，属于角色分工而非真正的 agent 间通信（A2A）。**不要把它包装成多 Agent 系统**，面试官追问 A2A 时会露馅。
+
+### 9.4 每天的收工检查清单
+
+```bash
+# 1. 后端
+pytest -q && ruff check .
+# 2. 前端
+cd frontend && npm run lint && npm run build
+# 3. 手动冒烟
+#    - 启动 uvicorn + vite
+#    - 跑一场辩论，确认流式输出正常
+# 4. 提交
+git add -A && git commit -m "阶段X/节点Y: 描述"
+# 5. 在本文件里勾掉该节点
+```
+
+### 9.5 面试话术的关键防线
+
+以下几条是面试官最可能追问的点，**提前准备好答案**：
+
+1. **"你的提升是从 0% 算起的吗？"** → 不是。对比的是"纯 prompt 调优的能力基线"→"装上工具/知识库后"。
+2. **"内部文档是你自己写的吧？"** → 是，10 篇模拟企业文档用于构造真实冲突场景，README 已声明。
+3. **"数据安全怎么保证？"** → 内部知识库内容与向量索引不出本机；但辩论内容与查询词会发送至外部模型 API（诚实）。
+4. **"LLM-as-judge 本身可靠吗？"** → 3 个异源 judge + Fleiss' kappa ≥ 0.6 + 人工小样本对齐 + 样本生成与评分异源防污染。
+5. **"为什么不用 LangGraph？"** → 现有循环可控可测依赖少；状态显式、调度逻辑清晰，避免框架抽象泄漏；若团队已有 LangGraph 资产再迁移。
+6. **"这和 ChatDev/AutoGen 的 debate 有什么区别？"** → 它们是固定角色流水线；本项目模型自主决定调工具查证，有评估数据支撑。
+7. **"工具调用失败怎么办？"** → 三级自愈：重试 → 换工具/换参数 → 换策略让模型基于现有信息作答并标注未核实。全程辩论不中断。
+8. **"怎么知道改动是变好还是变坏？"** → 回归基线记录在 `reports/`，CI 跑测试，评估集版本化。
+9. **"模型如果调用了删除数据的工具怎么办？"** → 三级权限模型（`read_only` / `mutating` 需确认 / `dangerous` 直接拒绝），参数白名单校验，拦截有日志审计。见 `docs/TOOL_SECURITY.md`。
+10. **"你怎么知道 agent 当时在想什么？"** → 决策轨迹（trace）落库，每步的工具、参数、耗时、状态都能回放。
+11. **"长对话怎么不爆上下文？"** → 每轮前做 token 预算检查，超阈值触发压缩器，摘要进 checkpoints 表。
+12. **"跑一次辩论多少钱？"** → 有 token 计量与计价表，`token_usage` 表可按任务查总成本。
+13. **"这是多 Agent 系统吗？"** → 是多模型角色分工协作（立论/辩驳/终审），**不是**带 A2A 通信的 agent 群。agent 能力体现在单个模型内的工具调用循环上。（诚实说明，别硬吹）
+14. **"后端重启辩论会丢吗？"** → 不会。每轮存 checkpoint，支持断点续跑，从中断轮次接上。
+15. **"检索不准怎么优化？"** → 混合检索（向量 + 关键词）+ 重排 + 拒答阈值，D6 有三档对比数据。
+
+---
+
+*文档版本：v2 · 生成于 2026-11-25 · 配套 `docs/ROADMAP_AI_UPGRADE.md` v7 与 `docs/补足.md`（Agent 岗能力清单）*
+*v2 变更：对照 `docs/补足.md` 补入 A6（Token 计量）、A7（Docker）、C6（工具安全）、C7（决策轨迹）、D6（混合检索+重排+拒答）、G1-G4（上下文/断点续跑/意图识别/自愈）；原收尾阶段 G 顺延为 H；新增 9.3 能力对照表与 9.5 面试防线扩至 15 条。*

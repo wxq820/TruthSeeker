@@ -127,3 +127,36 @@ CREATE TABLE prompts (
 6. **调试日志清理**：`tasks.py`/`stream_helper.py`/`models.py` 的 `[DEBATE]`/`[DEBUG]`/`[DEBUG-VM]` 调试输出改为分级 logger；前端删除载荷式 `console.log`，WebSocket 日志降级为 debug 级。
 
 
+## 2026-11-25（求职冲刺 · 阶段 A1）
+
+### 阶段 A1 · 测试基线补齐
+
+按 `docs/EXECUTION_PLAN.md` 改造计划，为后续重构建立安全网。**生产代码零改动**，全部为新增测试与测试基建。
+
+**新增测试（12 个文件，186 个用例）**
+- `tests/test_api_tasks.py`（18）— 任务 API 端到端：创建/查询/状态进度/启动/干预/响应/删除，含内存 miss 回退数据库的重启场景
+- `tests/test_api_models.py`（26）— 模型 CRUD、reorder 原子性、toggle、11 组厂商端点拼接参数化断言
+- `tests/test_api_conversations.py`（20）— 对话与消息 CRUD、auto-title 成功/失败/截断三条路径
+- `tests/test_api_prompts.py`（9）— 提示词 CRUD、幂等初始化、模板占位符完整性检查
+- `tests/test_websocket.py`（9）— WS 连接/心跳/状态推送/断开清理 + ConnectionManager 生命周期
+- `tests/test_stream_helper.py`（12）— SSE 解析、损坏行跳过、非 200、超时、流式异常降级到非流式
+- `tests/test_call_model.py`（15）— 多厂商适配层请求构造与响应解析（含 Anthropic 原生 vs 中转站两套 header）
+- `tests/test_model_validate.py`（11）— API Key 校验各 HTTP 状态码分支（401/403/404/429/500/超时/连接失败）
+- `tests/test_vendor_models.py`（13）— 各厂商模型列表拉取、中转站多端点尝试、失败降级到已知模型
+- `tests/test_checkpoints.py`（11）— **断点快照**（当前无调用方的死代码，阶段 G2 将激活，提前加保护）
+- `tests/test_database_errors.py`（10）— 数据库空更新、None 内容、幂等初始化、is_pinned 迁移
+- `tests/test_prompt_engine_extra.py`（13）— 文件回退路径、压缩器模板、摘要截断、DB 故障降级
+
+**测试基建**
+- `tests/conftest.py` 新增 `models_env`（隔离模型存储 + 重定向落盘文件，避免测试污染 `data/models.json`）、`client`（FastAPI TestClient）fixture
+- `requirements-dev.txt` 增加 `pytest-cov`、`httpx`
+- `pytest.ini` 增加 `filterwarnings`
+- `.gitignore` 增加 `.coverage` / `.pytest_cache` / `.ruff_cache` / `htmlcov/`
+- `.github/workflows/ci.yml` 增加覆盖率步骤与 artifact 上传
+
+**结果**
+- 用例数：22 → **208**
+- 覆盖率：**88%**（backend / core / db / utils）
+- `ruff check .` 零告警
+
+
