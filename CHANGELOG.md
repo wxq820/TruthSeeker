@@ -224,3 +224,43 @@ CREATE TABLE prompts (
 - 页脚 v4 变更记录逐条列出 14 项修正
 
 
+## 2026-11-25（阶段 A / 节点 A0：密钥轮换）
+
+### 密钥泄漏处置 —— 本项目唯一"安全阻塞项"
+
+**背景**
+初始提交 `76a9d19` 把两个中转站 API key（目标 `https://api.aijws.com`）明文写进了 `data/models.json`，同时跟踪了 `.env`。远端仓库 `github.com/wxq820/TruthSeeker` 公开，**git 历史里的 key 对所有人可见**。
+
+`d52f805` 已把 `.env` 与 `data/models.json` 移出 git 跟踪 —— 但**停止跟踪 ≠ 密钥失效**，只要 key 没在中转站后台轮换就仍可被滥用。
+
+**处置结果**
+- 两个旧 key 实测调用均返回 **`HTTP 401`** → 已在中转站后台作废，**泄漏风险解除**
+- 全历史扫描（`git rev-list --all` 逐提交 grep `sk-[a-f0-9]{32,}`）确认**历史上只出现过这 2 个 key**，无第三处泄漏源
+- 当前工作区与 git 追踪文件中**无任何完整明文 key**
+
+**本次改动**
+| 文件 | 改动 |
+|---|---|
+| `docs/SECURITY.md` | **新增** — 密钥泄漏事件记录、轮换操作手册、数据流向图、诚实的对外表述、验证命令 |
+| `.env.example` | 重写 — 补齐 `TAVILY_API_KEY` / `SEARCH_BACKEND` / 本地化路径等变量，标注优先级与"留空也能跑" |
+| `docs/EXECUTION_PLAN.md` | A0 节点标记 ✅ 已完成，补充实际执行结果；**移除两处完整明文 key**，改用 `<OLD_KEY_FROM_GIT_HISTORY>` 占位 |
+
+**为什么移除文档里的完整 key**
+被 git 追踪的文档再抄一遍已泄漏的 key，只会造成二次扩散，并让泄漏扫描（`git ls-files | grep sk-...`）产生误报。完整旧 key 可用 `git show 76a9d19:data/models.json` 复现，**但任何人都不应该再使用它们**。
+
+**为什么没有 rewrite git 历史**
+`filter-repo` 需 force push，会毁掉 commit 叙事（`git log` 本身就是简历素材）、毁掉所有协作者副本，且 GitHub 上已 fork/clone 的副本无法收回。**唯一可靠的补救是让 key 本身失效**——这一条已做到。
+
+**遗留项（归属节点 A5）**
+模型 `api_key` 目前仍明文落盘在 `data/models.json`（该文件未被 git 追踪）。代码层的密钥治理——`backend/core/config.py` 统一配置入口、`.env` 加载机制、key 不再明文落盘——由 A5 处理。
+
+**面试话术**
+正确表述是"**发现并处置了密钥泄漏问题**"，不是"从未泄漏过密钥"。前者是加分项，后者经不起追问。
+
+**验证**
+- `pytest -q` → 208 passed
+- `ruff check .` → All checks passed
+- `git ls-files | xargs grep -l "sk-[a-f0-9]\{32,\}"` → 无输出
+- `git check-ignore -v .env` → `.gitignore:49:.env`
+
+
