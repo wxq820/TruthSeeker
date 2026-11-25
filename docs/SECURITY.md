@@ -43,14 +43,15 @@
 
 ### 2.3 全历史扫描结论
 
-对 `git rev-list --all` 的**每一个提交**做了 `sk-[a-f0-9]{32,}` 全量扫描，结果：
+对 `git rev-list --all` 的**每一个提交**做了 `sk-[a-f0-9]{32,}` 全量扫描，结果：**历史上总共只出现过 2 个 key**（即 §2.2 表中那两个，均已作废），没有第三处泄漏源。
 
-```
-sk-707e9db3ecc0e9119ceed9ff39f6bd6abb1054d6d8e44739a3ee51bf1ce1fe87
-sk-714168d7adae41785fcb34f477c9e2e04efafd113a357c8f37cfe3a6197a7034
+复现命令：
+
+```bash
+for c in $(git rev-list --all); do git grep -h -o -E 'sk-[a-f0-9]{32,}' $c 2>/dev/null; done | sort -u
 ```
 
-**历史上总共只出现过这 2 个 key**，且均已作废。没有第三处泄漏源。
+> 输出会包含两个已作废 key 的完整值——**这是只读复现，不要使用它们**。本文档本身刻意不抄录完整值，理由见 §2.2 的说明。
 
 ### 2.4 为什么没有 rewrite git 历史
 
