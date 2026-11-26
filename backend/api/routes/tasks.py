@@ -6,22 +6,18 @@
 import asyncio
 import json
 import logging
-import os
-import sys
 import uuid
 from datetime import datetime
 from typing import List, Optional
 
+# 后台辩论流程依赖
+from api.routes.debate_defaults import MAX_TOKENS, TEMPERATURE
+from api.routes.models import models_storage
+
 # 从 stream_helper 导入 manager 设置函数
-from api.routes.stream_helper import set_manager
+from api.routes.stream_helper import _stream_model, set_manager
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
-
-# 添加项目根目录到路径
-# tasks.py is at TruthSeeker/backend/api/routes/tasks.py → need 4 dirname to reach TruthSeeker/
-_project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-if _project_root not in sys.path:
-    sys.path.insert(0, _project_root)
 
 # 延迟导入核心模块
 from core.prompt_engine import get_prompt_engine
@@ -380,11 +376,6 @@ async def websocket_endpoint(websocket: WebSocket, task_id: str):
 
 
 # ============== 后台辩论流程 ==============
-
-# 导入 models API 的存储
-from api.routes.debate_defaults import MAX_TOKENS, TEMPERATURE
-from api.routes.models import models_storage
-from api.routes.stream_helper import _stream_model
 
 
 async def run_debate(task_id: str):

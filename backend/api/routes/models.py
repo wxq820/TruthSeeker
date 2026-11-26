@@ -6,19 +6,12 @@
 import json
 import logging
 import os
-
-# 导入核心模块（使用相对路径）
-# models.py is at TruthSeeker/backend/api/routes/models.py → need 4 dirname to reach TruthSeeker/
-import sys
 import uuid
+from pathlib import Path
 from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-
-_project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-if _project_root not in sys.path:
-    sys.path.insert(0, _project_root)
 
 logger = logging.getLogger("truthseeker.api.models")
 
@@ -26,8 +19,12 @@ router = APIRouter()
 
 # ============== 数据持久化 ==============
 
-DATA_DIR = os.path.join(_project_root, "data")
-MODELS_FILE = os.path.join(DATA_DIR, "models.json")
+# models.py 路径: TruthSeeker/backend/api/routes/models.py
+# data/ 路径: TruthSeeker/data
+# 相对路径: ../../../data
+_data_dir = Path(__file__).parent.parent.parent.parent / "data"
+DATA_DIR = str(_data_dir)
+MODELS_FILE = str(_data_dir / "models.json")
 
 
 def _ensure_data_dir():

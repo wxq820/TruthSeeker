@@ -5,17 +5,10 @@ Prompt 引擎模块
 
 import json
 import logging
-import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
-
-# 添加项目根目录到路径
-_project_root = Path(__file__).parent.parent.resolve()
-_backend_dir = _project_root / "backend"
-if str(_backend_dir) not in sys.path:
-    sys.path.insert(0, str(_backend_dir))
 
 
 class PromptEngine:

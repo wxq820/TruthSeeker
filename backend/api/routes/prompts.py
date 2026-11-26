@@ -3,19 +3,11 @@ Prompt 模板管理 API 路由
 处理 Prompt 模板的 CRUD 操作
 """
 
-import os
-
-# 添加项目根目录到路径
-import sys
 import uuid
 from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-
-_project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-if _project_root not in sys.path:
-    sys.path.insert(0, _project_root)
 
 from db.database import get_db
 

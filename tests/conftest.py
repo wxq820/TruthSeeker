@@ -1,17 +1,19 @@
-"""测试全局配置：把项目根目录和 backend 加入 sys.path"""
+"""测试全局配置"""
 
-import os
 import sys
-
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-for p in (ROOT, os.path.join(ROOT, "backend")):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+from pathlib import Path
 
 import pytest
 
 import db.database as db_mod
 from db.database import Database
+
+# 确保路径可用（pytest 的 pythonpath 配置在某些情况下不生效）
+_root = Path(__file__).parent.parent
+if str(_root) not in sys.path:
+    sys.path.insert(0, str(_root))
+if str(_root / "backend") not in sys.path:
+    sys.path.insert(0, str(_root / "backend"))
 
 
 @pytest.fixture()

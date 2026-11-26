@@ -3,6 +3,17 @@ TruthSeeker Backend - FastAPI Server
 Multi-Agent 辩论系统的后端 API 服务
 """
 
+import sys
+from pathlib import Path
+
+# 确保导入路径生效：支持 "python -c 'import backend.main'" 和 "cd backend && python -c 'import main'"
+_this_dir = Path(__file__).parent.resolve()
+_root_dir = _this_dir.parent.resolve()
+if str(_this_dir) not in sys.path:
+    sys.path.insert(0, str(_this_dir))
+if str(_root_dir) not in sys.path:
+    sys.path.insert(0, str(_root_dir))
+
 from api.routes import conversations, models, prompts, tasks
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
