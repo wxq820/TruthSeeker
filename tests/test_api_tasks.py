@@ -2,7 +2,6 @@
 
 import api.routes.tasks as tasks_mod
 import pytest
-
 from utils.state_enum import TaskStatus
 
 

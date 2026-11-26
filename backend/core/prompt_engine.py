@@ -42,7 +42,8 @@ class PromptEngine:
     def _load_prompts_from_file(self):
         """从 JSON 文件加载（备用）"""
         try:
-            _project_root = Path(__file__).parent.parent.resolve()
+            # prompt_engine.py 在 backend/core/ 下，config/ 在项目根，需要往上 3 层
+            _project_root = Path(__file__).parent.parent.parent.resolve()
             prompts_path = str(_project_root / "config" / "role_prompts.json")
             path = Path(prompts_path)
             if path.exists():

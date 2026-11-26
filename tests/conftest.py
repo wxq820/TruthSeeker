@@ -3,17 +3,16 @@
 import sys
 from pathlib import Path
 
-import pytest
-
-import db.database as db_mod
-from db.database import Database
-
 # 确保路径可用（pytest 的 pythonpath 配置在某些情况下不生效）
 _root = Path(__file__).parent.parent
 if str(_root) not in sys.path:
     sys.path.insert(0, str(_root))
 if str(_root / "backend") not in sys.path:
     sys.path.insert(0, str(_root / "backend"))
+
+import db.database as db_mod
+import pytest
+from db.database import Database
 
 
 @pytest.fixture()

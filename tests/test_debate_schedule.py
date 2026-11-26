@@ -5,7 +5,6 @@ import asyncio
 import api.routes.tasks as tasks_mod
 import pytest
 from api.routes.tasks import run_debate
-
 from utils.state_enum import TaskStatus
 
 MODELS = [

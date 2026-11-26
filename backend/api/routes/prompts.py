@@ -6,10 +6,9 @@ Prompt 模板管理 API 路由
 import uuid
 from typing import List, Optional
 
+from db.database import get_db
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-
-from db.database import get_db
 
 router = APIRouter()
 

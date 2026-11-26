@@ -1,8 +1,7 @@
 """prompt_engine 单元测试：角色 prompt 构建、模板渲染、DB 持久化"""
 
-import pytest
-
 import core.prompt_engine as pe_mod
+import pytest
 from core.prompt_engine import PromptEngine
 
 

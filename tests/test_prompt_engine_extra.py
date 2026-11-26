@@ -1,9 +1,8 @@
 """prompt_engine 补充测试：文件回退、压缩器、历史摘要、get_role_info"""
 
 
-import pytest
-
 import core.prompt_engine as pe_mod
+import pytest
 from core.prompt_engine import PromptEngine, get_prompt_engine, reload_prompt_engine
 
 

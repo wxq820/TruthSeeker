@@ -11,6 +11,8 @@ ignore = ["E501"]
 [tool.ruff.lint.per-file-ignores]
 # 主入口需要先设置 sys.path 再 import，E402 属预期
 "backend/main.py" = ["E402"]
+# 测试配置需要先设置 sys.path 再 import，E402 属预期
+"tests/conftest.py" = ["E402"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

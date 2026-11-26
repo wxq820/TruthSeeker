@@ -16,12 +16,12 @@ from api.routes.models import models_storage
 
 # 从 stream_helper 导入 manager 设置函数
 from api.routes.stream_helper import _stream_model, set_manager
-from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel
 
 # 延迟导入核心模块
 from core.prompt_engine import get_prompt_engine
 from db.database import get_db
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel
 from utils.state_enum import (
     InterventionAction,
     InterventionRecord,
