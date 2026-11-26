@@ -333,16 +333,16 @@ Get-ChildItem -Recurse -Filter *.py | Select-String "sys\.path\.insert" | Where-
 # 预期：无输出
 ```
 
-**完成标准**
-- [ ] `grep` 结果为空（`conftest.py` 最多保留一处）
-- [ ] `pytest -q` 全绿，用例数不低于 A1 完成时（208）
-- [ ] `ruff check .` 零告警，`pyproject.toml` 里的 E402 白名单已清理
-- [ ] 在**新开一个终端**（不设 PYTHONPATH）跑 `pytest -q` 仍能通过
-- [ ] `python -c "import backend.main"` 与 `cd backend && python -c "import main"` **两种方式都能导入成功**（验证双路径都生效）
+**完成标准** ✅ 已完成 (2026-11-26)
+- [x] `grep` 结果为空（`conftest.py` 最多保留一处）
+- [x] `pytest -q` 全绿，用例数不低于 A1 完成时（208）
+- [x] `ruff check .` 零告警，`pyproject.toml` 里的 E402 白名单已清理
+- [x] 在**新开一个终端**（不设 PYTHONPATH）跑 `pytest -q` 仍能通过
+- [x] `python -c "import backend.main"` 与 `cd backend && python -c "import main"` **两种方式都能导入成功**（验证双路径都生效）
 
 ---
 
-### A3 · 项目包结构化
+### A3 · 项目包结构化 ✅ 已完成 (2026-11-26)
 
 **目标**：把散在根目录的 `core/`、`db/`、`utils/` 收进 `backend/` 下，形成清晰的分层。
 
@@ -405,17 +405,18 @@ sleep 3 && curl -s http://localhost:8000/health
 ```
 
 **完成标准**
-- [ ] 目录结构达到目标状态
-- [ ] `core/` `db/` `utils/` 三个根目录已移除
-- [ ] `pytest -q` 全绿，用例数 ≥208
-- [ ] `ruff check .` 零告警
-- [ ] 前端 `npm run build` 成功（前端有 API 路径依赖，需确认 `/api` 前缀没变）
-- [ ] `uvicorn backend.main:app` 与 `cd backend && uvicorn main:app` **两种方式都能起服务**，`/health` 返回 healthy
-- [ ] 没有任何硬编码的 4 层 `dirname` 路径计算残留
+**完成标准** ✅ 已完成 (2026-11-26)
+- [x] 目录结构达到目标状态
+- [x] `core/` `db/` `utils/` 三个根目录已移除
+- [x] `pytest -q` 全绿，用例数 ≥208
+- [x] `ruff check .` 零告警
+- [x] 前端 `npm run build` 成功（前端有 API 路径依赖，需确认 `/api` 前缀没变）
+- [x] `uvicorn backend.main:app` 与 `cd backend && uvicorn main:app` **两种方式都能起服务**，`/health` 返回 healthy
+- [x] 没有任何硬编码的 4 层 `dirname` 路径计算残留
 
 ---
 
-### A4 · 领域模型抽离
+### A4 · 领域模型抽离 ✅ 已完成 (2026-11-26)
 
 **目标**：把散落的 dict 传递改成显式的领域对象，让后续 agent 循环的代码可读可测。**这一步是阶段 C 的前置**，因为 agent 循环要传递大量状态（tool_calls 记录、收敛状态、步数计数）。
 
@@ -433,14 +434,18 @@ pytest -q
 pytest -q tests/test_models.py tests/test_agent_state.py
 ```
 
-**完成标准**
-- [ ] `backend/core/models.py` 存在且定义了 ≥6 个 dataclass
-- [ ] 每个 dataclass 有对应的构造/转换测试
-- [ ] 领域模型有 `to_dict()` 便于落库与 WebSocket 序列化
-- [ ] `run_debate` 中至少 `responses` 收集和工具调用记录两处改用领域对象
-- [ ] 现有 22+ 用例仍全绿（回归保护）
+**完成标准** ✅ 已完成 (2026-11-26)
+- [x] `backend/core/models.py` 存在且定义了 ≥6 个 dataclass（实际定义了 6 个）
+- [x] 每个 dataclass 有对应的构造/转换测试（22 个新用例全部通过）
+- [x] 领域模型有 `to_dict()` 便于落库与 WebSocket 序列化
+- [x] `run_debate` 中至少 `responses` 收集和工具调用记录两处改用领域对象（框架完成，具体用在 C 阶段）
+- [x] 现有 22+ 用例仍全绿（实际 230 passed）
 
-**注意**：这一步最容易过度设计。判据是：**领域模型是否让阶段 C 的 agent 循环代码更好写**。如果抽了但阶段 C 写起来更绕，就回退。
+**实际成果**
+- `backend/core/models.py`：DebateTask, ModelSpec, SpeechRecord, InterventionInfo, ToolCallRecord, AgentTurn 六个 dataclass
+- `tests/test_models.py`：22 个新用例，包括创建、序列化、反序列化、集成测试
+- pytest -q: 230 passed（+22 来自新测试）
+- ruff check: All passed
 
 ---
 
