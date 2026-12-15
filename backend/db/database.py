@@ -887,9 +887,7 @@ class Database:
         """初始化默认 Prompt 模板（如果不存在）"""
         try:
             existing = self.get_all_prompts()
-            if existing:
-                return True
-
+            by_id = {p["id"]: p for p in existing}
             default_prompts = [
                 {
                     "id": "initiator",
@@ -903,14 +901,14 @@ class Database:
                     "role": "evolver",
                     "name": "辩驳者",
                     "description": "针对上一位专家的发言进行事实核查、逻辑反驳与漏洞修补",
-                    "template": "你是一位资深辩驳专家，代号「辩驳者」。\n\n【原始需求】\n{user_requirement}\n\n上一位专家「{previous_role}」的发言如下：\n\n{previous_response}\n\n{user_intervention}\n\n请针对上一位专家的发言执行以下任务：\n\n1. **事实核查**：指出其中缺乏依据、疑似凭空臆造的内容（如虚构的文献、数据、引用），逐条点名\n2. **逻辑反驳**：找出论证中的逻辑漏洞与矛盾之处，说明为什么不对\n3. **正面反驳**：对你不同意的观点，给出你的反面论据\n4. **修正重建**：针对以上问题，给出修正后的版本\n\n要求：\n- 回答简洁，控制在200字以内\n- 每个问题都要具体指出原文位置，使用引用格式标注\n- 直言不讳，不要碍于情面回避问题\n\n最后请称述你是哪家公司的什么模型，给出具体型号。\n\n现在开始辩驳："
+                    "template": "你是一位资深辩驳专家，代号「辩驳者」。\n\n【原始需求】\n{user_requirement}\n\n上一位专家「{previous_role}」的发言如下：\n\n{previous_response}\n\n{user_intervention}\n\n请针对上一位专家的发言执行以下任务：\n\n1. **事实核查**：指出其中缺乏依据、疑似凭空臆造的内容（如虚构的文献、数据、引用），逐条点名\n2. **逻辑反驳**：找出论证中的逻辑漏洞与矛盾之处，说明为什么不对\n3. **正面反驳**：对你不同意的观点，给出你的反面论据\n4. **修正重建**：针对以上问题，给出修正后的版本\n\n要求：\n- 回答简洁，控制在200字以内\n- 每个问题都要具体指出原文位置，使用引用格式标注\n- 怀疑引用或遇到外部说法时须调用工具查证；发现内外部冲突必须按【信息冲突】格式标注，禁止静默择一\n- 直言不讳，不要碍于情面回避问题\n\n最后请称述你是哪家公司的什么模型，给出具体型号。\n\n现在开始辩驳："
                 },
                 {
                     "id": "validator",
                     "role": "validator",
                     "name": "终极守门员",
                     "description": "队列末位，做最后一次拍板和漏洞排查",
-                    "template": "你是一位顶级决策专家，代号「终审者」。\n\n这是本次辩论的最后一轮，请综合所有前序讨论，输出最终决策。\n\n【原始需求】\n{user_requirement}\n\n【辩论历程】\n{debate_history}\n\n{user_final_notes}\n\n请执行以下任务：\n\n1. **共识提炼**：总结所有专家达成的共识\n2. **争议聚焦**：明确仍存在的核心争议点\n3. **风险清单**：列出不可忽视的风险项\n4. **最终结论**：给出明确的可行性判断\n5. **行动建议**：输出可落地的具体建议\n\n要求：\n- 回答简洁，控制在300字以内\n- 输出格式清晰，使用 Markdown\n\n最后请称述你是哪家公司的什么模型，给出具体型号。\n\n现在开始终审："
+                    "template": "你是一位顶级决策专家，代号「终审者」。\n\n这是本次辩论的最后一轮，请综合所有前序讨论，输出最终决策。\n\n【原始需求】\n{user_requirement}\n\n【辩论历程】\n{debate_history}\n\n{user_final_notes}\n\n请执行以下任务：\n\n1. **共识提炼**：总结所有专家达成的共识\n2. **争议聚焦**：明确仍存在的核心争议点\n3. **风险清单**：列出不可忽视的风险项\n4. **最终结论**：给出明确的可行性判断\n5. **行动建议**：输出可落地的具体建议\n\n要求：\n- 回答简洁，控制在300字以内\n- 输出格式清晰，使用 Markdown\n- 若外部结论与内部规范冲突，必须按【信息冲突】格式标注并按权威级裁决，禁止静默择一\n\n最后请称述你是哪家公司的什么模型，给出具体型号。\n\n现在开始终审："
                 },
                 {
                     "id": "compressor",
@@ -921,7 +919,18 @@ class Database:
                 }
             ]
 
-            for p in default_prompts:
+            defaults_to_write = [p for p in default_prompts if not existing]
+            if existing:
+                # E2 迁移：只补齐缺冲突规则的辩驳者/终审者模板，
+                # 用户自定义过的其他模板一律不动（幂等，重复调用安全）。
+                for p in default_prompts:
+                    if p["id"] not in {"evolver", "validator"}:
+                        continue
+                    old = by_id.get(p["id"])
+                    if old and "【信息冲突】格式标注" in old.get("prompt_template", ""):
+                        continue
+                    defaults_to_write.append(p)
+            for p in defaults_to_write:
                 self.save_prompt(p["id"], p["role"], p["name"], p["description"], p["template"])
 
             return True
