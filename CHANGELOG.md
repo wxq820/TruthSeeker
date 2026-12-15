@@ -264,3 +264,11 @@ CREATE TABLE prompts (
 - `git check-ignore -v .env` → `.gitignore:49:.env`
 
 
+
+---
+
+## 2026-12-15
+
+#### 新变更
+
+- 阶段B/B4: 基线报告生成模块 - 维度兼容映射/能力基线与系统基线口径区分/dry-run报告验证

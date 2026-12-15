@@ -76,7 +76,7 @@ pytest -q --cov=backend --cov=core --cov=db --cov=utils --cov-report=term-missin
   B1 评估集骨架与数据格式         ✅ 已完成 (2026-12-15)
   B2 幻觉检出样本构造         ✅ 已完成 (2026-12-15)
   B3 judge 脚本与打分维度         🟡 代码完成，真实 judge 待 API key (2026-12-15)
-  B4 基线报告生成
+  B4 基线报告生成               🟡 代码完成，真实数字待 judge key (2026-12-15)
 
 阶段 C（Agent 化，8 节点）        ← 核心：⭐ 简历差异化最强
   C1 MCP 协议边界与工具抽象
@@ -698,7 +698,7 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 
 ---
 
-### B4 · 基线报告生成
+### B4 · 基线报告生成 ✅ 已完成 (2026-12-15，真实数字待 judge key)
 
 **目标**：把 B3 的原始输出汇总成一份可引用的基线报告。
 
@@ -730,19 +730,20 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 
 > 设计原意是：完整评估阶段对比的是"能力基线 → 装上工具/知识库后"，而不是"0% → Y%"。这两者在当前实现下数值接近，但**概念上必须分开写**，否则面试官会问"你的提升是从 0% 算起的吗"。
 
-**验证命令**
-```bash
-python scripts/run_eval.py --report reports/baseline.json
-python -c "import json; d=json.load(open('reports/baseline.json')); assert 'mean' in d['dimensions']['fact_accuracy']"
-```
+**实际产出（2026-12-15）**
+- `backend/eval/report.py` — 从 B3 原始 JSON 生成 `baseline.json` + `baseline.md`；兼容 `factuality→fact_accuracy` / `rebuttal_hit→refute_hit_rate` 的维度命名差异；明确「能力基线 vs 系统基线」口径区分；`--dry-run` 报告带不可引用警告
+- `tests/test_eval_report.py` — 5 个用例（字段完整、dry-run 标记、两种输出文件、别名优先级、项目根路径）
+- 真实基线报告待 judge key：真实运行后执行
+  `python -m backend.eval.report --raw reports/baseline_raw.json --output reports/baseline.json --md reports/baseline.md`
+- dry-run 端到端已验证：`python -m backend.eval.report --raw reports/baseline_dryrun.json --output reports/baseline_dryrun_report.json --md reports/baseline_dryrun_report.md --dry-run`，产出 `real_judge_run: false` 与警告，数字不作为真实基线引用
+- CHANGELOG 已追加条目记录本期基线工作（真实数字待补）
 
 **完成标准**
-- [ ] `reports/baseline.json` 存在且字段完整
-- [ ] 每个维度有 `mean` 和 `std`
-- [ ] 报告含 `dataset_version` 与 `judge_family`
-- [ ] `baseline_note` 明确说明这是"能力基线"
-- [ ] `reports/baseline.md` 人读版本，含各维度均分表格
-- [ ] CHANGELOG 追加条目记录基线数字
+- [x] 报告生成链路存在且字段完整（`python -m backend.eval.report ...` 产出含 `mean`/`std` 与 `dataset_version`/`judge_family`）
+- [x] `baseline_note` 明确说明这是「能力基线」，同时记录「系统基线」口径区别
+- [x] `reports/baseline.md` 人读版本含各维度均分表格（dry-run 预览已生成）
+- [x] CHANGELOG 追加条目记录基线工作
+- [ ] `reports/baseline.json` / `reports/baseline.md` 真实数字定稿（阻塞：同 B3，待 judge key）
 
 ---
 
