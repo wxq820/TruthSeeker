@@ -952,7 +952,7 @@ pytest -q tests/test_agent_loop_robustness.py
 
 ---
 
-### C5 · 并发工具调用
+### C5 · 并发工具调用 ✅ 已完成 (2026-12-15)
 
 **目标**：模型在一次响应里返回多个 `tool_calls` 时，**并行**执行而非串行等待。这是"真 agent"与"假 agent"的分界线之一。
 
@@ -967,13 +967,19 @@ pytest -q tests/test_tool_concurrency.py
 ```
 
 **完成标准**
-- [ ] 一次响应含 3 个 `tool_calls` 时，三者并行执行
-- [ ] 测试用 `asyncio.sleep` 模拟耗时，断言总耗时 ≈ max(单个耗时) 而非 sum
-- [ ] 某个工具失败不影响其他工具结果（部分失败仍返回其余结果）
-- [ ] 并发上限可控（避免一次打爆工具后端）
-- [ ] 结果按 `tool_call_id` 正确回填到对应消息
+- [x] 一次响应含 3 个 `tool_calls` 时，三者并行执行
+- [x] 测试用 `asyncio.sleep` 模拟耗时，断言总耗时 ≈ max(单个耗时) 而非 sum
+- [x] 某个工具失败不影响其他工具结果（部分失败仍返回其余结果）
+- [x] 并发上限可控（避免一次打爆工具后端）
+- [x] 结果按 `tool_call_id` 正确回填到对应消息
 
 **测试要点**：这是最能证明"懂异步"的一个测试，面试时可以直接展示。
+
+**实施记录 (2026-12-15)**：
+- `backend/core/agent_loop.py`：用 `asyncio.Semaphore(max_concurrent_tools)` 包装 `_call_with_retry`，`asyncio.gather` 保序回填；新增 `max_concurrent_tools` 参数（默认 5）。
+- `config.py` / `.env.example`：新增 `AGENT_MAX_CONCURRENT_TOOLS`（默认 5），`_agent_speech` 接入。
+- `tests/test_tool_concurrency.py`：5 个用例——3 工具并发 <0.6s（非串行 0.9s）、并发上限=2 时 ≈0.6s、部分失败不影响其余、结果按 `tool_call_id` 回填、Registry.call_many 保序。
+- 验证：`pytest -q` **368 passed**，`ruff check .` 通过。
 
 ---
 

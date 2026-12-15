@@ -86,6 +86,7 @@ async def agent_loop(
     max_steps: int = 8,
     token_budget: int = 0,
     retry_delay: float = DEFAULT_RETRY_DELAY,
+    max_concurrent_tools: int = 5,
 ) -> AgentResult:
     """运行一个 Agent 循环（C4 增强版）。
 
@@ -97,6 +98,7 @@ async def agent_loop(
         max_steps: 最大模型调用次数
         token_budget: token 预算上限（0/负数表示不限）；直接复用 A6 check_budget()
         retry_delay: 工具失败重试退避秒数
+        max_concurrent_tools: 单次响应内工具调用并发上限（C5）
 
     Returns:
         AgentResult，含终止原因、验证状态、token 用量
@@ -198,9 +200,14 @@ async def agent_loop(
             )
             for idx, call in enumerate(reply.tool_calls)
         ]
-        results = await asyncio.gather(
-            *(_call_with_retry(tool_registry, req, retry_delay) for req in requests)
-        )
+        # C5: 并发分发（Semaphore 限流），gather 保序，结果按 call_id 回填
+        semaphore = asyncio.Semaphore(max(1, max_concurrent_tools))
+
+        async def _bounded_call(req: ToolCallRequest) -> ToolCallResult:
+            async with semaphore:
+                return await _call_with_retry(tool_registry, req, retry_delay)
+
+        results = await asyncio.gather(*(_bounded_call(req) for req in requests))
         tool_calls_total += len(results)
         all_tool_results.extend(results)
 

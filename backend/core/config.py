@@ -117,6 +117,11 @@ class Settings:
         return self._get_int("AGENT_TOKEN_BUDGET", 0)
 
     @property
+    def AGENT_MAX_CONCURRENT_TOOLS(self) -> int:
+        """C5: 单次响应内工具调用并发上限。"""
+        return self._get_int("AGENT_MAX_CONCURRENT_TOOLS", 5)
+
+    @property
     def DATA_DIR(self) -> Path:
         return Path(self._get("DATA_DIR", str(_PROJECT_ROOT / "data")))
 

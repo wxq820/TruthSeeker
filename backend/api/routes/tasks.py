@@ -743,6 +743,7 @@ async def _agent_speech(task_id: str, model_info: dict, messages: list) -> str:
         tool_registry=registry,
         max_steps=settings.AGENT_MAX_STEPS,
         token_budget=settings.AGENT_TOKEN_BUDGET,
+        max_concurrent_tools=settings.AGENT_MAX_CONCURRENT_TOOLS,
     )
     # C4: 记录终止原因与验证状态
     logger.info(

@@ -271,6 +271,10 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段C/C5: 并发工具调用 - Semaphore限流并发分发,结果按tool_call_id保序回填
+  - 新增: `tests/test_tool_concurrency.py` 5用例(3工具并发<0.6s非0.9s/并发上限2/部分失败/回填/保序)
+  - 更新: `agent_loop.py` 新增 max_concurrent_tools 参数；`config.py`/`.env.example` 新增 AGENT_MAX_CONCURRENT_TOOLS
+  - 验证: `pytest -q` 368 passed，`ruff check .` 通过
 - 阶段C/C4: 终止条件与错误降级 - 三层终止/token预算复用A6/收敛兜底/工具重试降级/验证状态三态
   - 新增: `backend/core/errors.py` + `tests/test_agent_loop_robustness.py`(14用例覆盖测试矩阵6场景)
   - 更新: `agent_loop.py` 追加 token 预算终止(check_budget)/兜底提示/重试/截断4000字符/verification_status
