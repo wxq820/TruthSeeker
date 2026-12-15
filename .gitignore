@@ -49,3 +49,6 @@ placeholder.txt
 .env
 data/models.json
 data/.secret.key
+
+# Evaluation reports (B3+): committed baselines must be named explicitly
+reports/

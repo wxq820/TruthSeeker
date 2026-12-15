@@ -75,7 +75,7 @@ pytest -q --cov=backend --cov=core --cov=db --cov=utils --cov-report=term-missin
 阶段 B（评估基线，4 节点）        ← 评估基线：没有基线，后面全是空口无凭
   B1 评估集骨架与数据格式         ✅ 已完成 (2026-12-15)
   B2 幻觉检出样本构造         ✅ 已完成 (2026-12-15)
-  B3 judge 脚本与打分维度
+  B3 judge 脚本与打分维度         🟡 代码完成，真实 judge 待 API key (2026-12-15)
   B4 基线报告生成
 
 阶段 C（Agent 化，8 节点）        ← 核心：⭐ 简历差异化最强
@@ -660,7 +660,7 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 
 ---
 
-### B3 · judge 脚本与打分维度
+### B3 · judge 脚本与打分维度 ✅ 已完成 (2026-12-15，真实 judge 待 key)
 
 **目标**：写一个简单的单 judge 打分脚本，按维度给 1-5 分。
 
@@ -675,22 +675,26 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 - `scripts/run_eval.py` — 一条命令跑通评估
 - `tests/test_eval_judge.py` — 用 mock 响应测试打分逻辑（分数解析、维度缺失、非法响应）
 
-**验证命令**
-```bash
-# 用 mock 跑通，不花钱
-pytest -q tests/test_eval_judge.py
+**实际产出（2026-12-15）**
+- `backend/eval/judge.py` — `OpenAIJudge`（gpt-4o，OpenAI 族）+ `MockJudge`；解析 `{dimension: {score, reason}}`，失败落 `parse_error` 不崩；key 仅从 `OPENAI_API_KEY` 环境变量读取
+- `backend/eval/prompts.py` — 三维度评分 prompt（事实准确性/反驳命中率/建设性），**不向 judge 泄露** `expected_challenge_points`
+- `scripts/run_eval.py` — 默认 3 次 × 温度 0.7，输出逐条结果、逐维均值/标准差与所需元数据；`--dry-run` 用 mock judge 全链路离线跑通
+- `tests/test_eval_judge.py` — 11 个用例（合法/围栏/非法响应、缺维度、越界、key 不落报告、prompt 防泄题、CLI 全链路、混合失败不崩）
+- 报告目录 `.gitignore` 排除；真实 baseline 需显式提交时才 `git add -f`
 
-# 真实跑一次（花钱但必要，用于验证端到端）
-python scripts/run_eval.py --dataset data/eval/hallucination_v1.json --judge <judge模型> --output reports/baseline_raw.json
-```
+**实测验证**
+- `pytest -q tests/test_eval_judge.py`：11 passed
+- `python scripts/run_eval.py --dry-run --output reports/baseline_dryrun.json`：36 样本 × 3 次，`parse_errors=0`，报告含 `dataset_version=1.0` / `judge_model` / `judge_family` / `temperature=0.7` / `runs=3`
+- 真实 judge 阻塞：当前环境无 `OPENAI_API_KEY`（`.env` 该字段为空，模型配置未保存 key），无法生成真实 `reports/baseline_raw.json`；待提供 key 后执行
+  `python scripts/run_eval.py --dataset data/eval/hallucination_v1.json --judge gpt-4o --output reports/baseline_raw.json`
 
 **完成标准**
-- [ ] judge 输出能被稳定解析为 `{dimension: {score, reason}}` 结构
-- [ ] 解析失败有兜底（记为 `parse_error`，不崩）
-- [ ] `--output` 落 JSON，字段含 `dataset_version` / `judge_model` / `judge_family` / `temperature` / `runs`
-- [ ] `run_eval.py` 有 `--dry-run` 模式（用 mock judge）
-- [ ] 温度 0.7，每次跑 3 次取均值与标准差（与阶段 E/F 一致）
-- [ ] 至少 1 个真实 judge 运行成功，产出 `reports/baseline_raw.json`
+- [x] judge 输出能被稳定解析为 `{dimension: {score, reason}}` 结构
+- [x] 解析失败有兜底（记为 `parse_error`，不崩）
+- [x] `--output` 落 JSON，字段含 `dataset_version` / `judge_model` / `judge_family` / `temperature` / `runs`
+- [x] `run_eval.py` 有 `--dry-run` 模式（用 mock judge）
+- [x] 温度 0.7，每次跑 3 次取均值与标准差
+- [ ] 至少 1 个真实 judge 运行成功（阻塞：无可用 judge API key，非代码问题）运行成功，产出 `reports/baseline_raw.json`
 
 ---
 
