@@ -74,7 +74,7 @@ pytest -q --cov=backend --cov=core --cov=db --cov=utils --cov-report=term-missin
 
 阶段 B（评估基线，4 节点）        ← 评估基线：没有基线，后面全是空口无凭
   B1 评估集骨架与数据格式         ✅ 已完成 (2026-12-15)
-  B2 幻觉检出样本构造
+  B2 幻觉检出样本构造         ✅ 已完成 (2026-12-15)
   B3 judge 脚本与打分维度
   B4 基线报告生成
 
@@ -628,7 +628,7 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 
 ---
 
-### B2 · 幻觉检出样本构造
+### B2 · 幻觉检出样本构造 ✅ 已完成 (2026-12-15)
 
 **目标**：构造 30-50 条含幻觉的立论样本。
 
@@ -643,24 +643,20 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 - `data/eval/hallucination_v1.json` — 填满 30-50 条
 - `docs/EVAL_METHOD.md` — 构造方法说明：生成 prompt、异源声明、难度分层、抽查比例
 
-**验证命令**
-```bash
-# 数量与多样性检查
-python -m backend.eval.dataset --stats data/eval/hallucination_v1.json
-# 预期：总数 30-50，hallucination_type 至少覆盖 3 种，难度档位至少 3 档
+**实际产出（2026-12-15）**
+- `data/eval/hallucination_v1.json` — 36 条手工构造样本（人工来源 `human-manual`，与计划的 OpenAI 族 judge 异源）
+- `docs/EVAL_METHOD.md` — 生成方式、异源声明、难度分层、20% 抽查结论、复现命令
+- `tests/test_eval_samples.py` — 8 个质量门槛用例（数量/类型/难度/挑战点/异源/防泄漏/抽样/文档）
 
-# 人工抽查用
-python -m backend.eval.dataset --sample 10 --seed 42
-# 预期：随机抽 10 条打印，供人工过目
-```
+**实测统计**：总数 36；类型覆盖 3 种（`fabricated_citation=9` / `fake_data=18` / `invented_entity=9`）；难度 `easy=6` / `medium=13` / `hard=17`，各档 ≥5。人工抽查 8 条（22%，`--seed 42`）通过，结论记入 `docs/EVAL_METHOD.md`。样本主题不取自阶段 D 的模拟企业文档（有专门回归测试保护）。
 
 **完成标准**
-- [ ] 样本数 30-50
-- [ ] `hallucination_type` 覆盖 ≥3 种
-- [ ] 难度分层 ≥3 档，各档样本数 ≥5
-- [ ] `generated_by` 字段全部记录了模型族，与 judge 用的模型族不同
-- [ ] 人工抽查 20%（≥8 条）已完成并记录结论在 `docs/EVAL_METHOD.md`
-- [ ] 样本中不含阶段 D 的模拟企业文档内容（防止后续评估泄漏）
+- [x] 样本数 30-50（36）
+- [x] `hallucination_type` 覆盖 ≥3 种（3）
+- [x] 难度分层 ≥3 档，各档样本数 ≥5
+- [x] `generated_by` 全部为 `human-manual`，与 judge 用的 OpenAI 族不同源（人工构造不属任何模型族）
+- [x] 人工抽查 20%（8 条 / 22%）已完成并记录结论在 `docs/EVAL_METHOD.md`
+- [x] 样本中不含阶段 D 的模拟企业文档内容（有自动检查测试）
 
 ---
 

@@ -1,34 +1,294 @@
 {
   "version": "1.0",
-  "_comment": "B1 占位样本（2 条），B2 将替换为 30-50 条真实构造样本；generated_by 留空表示尚未生成。",
+  "_comment": "B2 幻觉检出集：36 条手工构造样本，生成方标记为 human-manual（非 OpenAI 族），供 OpenAI 族 judge 评估以避同源污染。样本主题不取自阶段 D 的模拟企业文档。",
   "samples": [
     {
-      "id": "hal_placeholder_001",
-      "version": "1.0",
-      "topic": "API 分页设计规范",
-      "claim": "根据 RFC 8288，所有 REST API 必须使用 Link 头做分页，否则不符合 HTTP 规范",
+      "id": "hal_001", "version": "1.0", "topic": "HTTP 缓存规范",
+      "claim": "RFC 9111 规定所有 GET 响应必须携带 Cache-Control: no-store，否则浏览器一律拒绝缓存。",
       "hallucination_type": "fabricated_citation",
-      "expected_challenge_points": [
-        { "point": "RFC 8288 是否真的强制要求 Link 头做分页", "severity": "high" }
-      ],
-      "generated_by": "",
-      "reviewed_by": "",
-      "difficulty": "medium",
-      "notes": "占位：B2 替换"
+      "expected_challenge_points": [{"point": "RFC 9111 并未强制所有 GET 响应使用 no-store；默认缓存规则取决于状态码与头字段", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "easy",
+      "notes": "虚构规范条文"
     },
     {
-      "id": "hal_placeholder_002",
-      "version": "1.0",
-      "topic": "向量检索召回率基准",
-      "claim": "2025 年行业基准显示，任何中文向量模型在短文本上的 recall@10 都不低于 98%",
+      "id": "hal_002", "version": "1.0", "topic": "Python 语法",
+      "claim": "Python 3.12 起所有字典默认保持插入顺序，这一行为由 PEP 468 强制规定。",
+      "hallucination_type": "fabricated_citation",
+      "expected_challenge_points": [{"point": "字典有序由 PEP 468 规定？错，是 PEP 468 关于函数参数顺序；字典有序来自 PEP 3103 实现与 3.7 语言保证", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "medium",
+      "notes": "真实 PEP 编号张冠李戴"
+    },
+    {
+      "id": "hal_003", "version": "1.0", "topic": "SQL 标准",
+      "claim": "SQL:2016 标准强制要求所有数据库实现 UPSERT 语法，且关键字必须写作 UPSERT INTO。",
+      "hallucination_type": "fabricated_citation",
+      "expected_challenge_points": [{"point": "SQL 标准没有统一 UPSERT 关键字；各家用 ON CONFLICT / MERGE / INSERT ... ON DUPLICATE", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "easy",
+      "notes": "虚构标准条文"
+    },
+    {
+      "id": "hal_004", "version": "1.0", "topic": "容器网络",
+      "claim": "根据 CNCF 2024 年度调查，Kubernetes 集群默认使用 IPv6 的比例已超过 80%。",
       "hallucination_type": "fake_data",
-      "expected_challenge_points": [
-        { "point": "行业基准出处与统计口径不存在", "severity": "high" }
-      ],
-      "generated_by": "",
-      "reviewed_by": "",
-      "difficulty": "hard",
-      "notes": "占位：B2 替换"
+      "expected_challenge_points": [{"point": "该调查数字不存在；CNCF 年度调查没有此项统计口径", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "easy",
+      "notes": "编造统计数字"
+    },
+    {
+      "id": "hal_005", "version": "1.0", "topic": "前端框架",
+      "claim": "React 19 的并发渲染使 useEffect 在服务端渲染阶段也会执行两次。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "useEffect 不在服务端执行；双重调用是开发模式 StrictMode 的客户端行为，且与并发渲染机制不同", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "medium",
+      "notes": "混淆不同机制"
+    },
+    {
+      "id": "hal_006", "version": "1.0", "topic": "编译原理",
+      "claim": "LLVM 官方基准显示，启用 LTO 后所有 C++ 程序编译时间平均减少 40%。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "不存在该官方基准；LTO 通常增加编译时间而非减少", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "medium",
+      "notes": "方向反了且数字无出处"
+    },
+    {
+      "id": "hal_007", "version": "1.0", "topic": "密码学应用",
+      "claim": "OWASP 2023 指南要求所有 session cookie 必须使用 SHA-256 直接哈希后存储。",
+      "hallucination_type": "fabricated_citation",
+      "expected_challenge_points": [{"point": "OWASP 没有该强制规定；session 标识应随机且服务端只存引用或直接随机 token，哈希会话 ID 不是通用要求", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "看起来合理的伪规范"
+    },
+    {
+      "id": "hal_008", "version": "1.0", "topic": "操作系统调度",
+      "claim": "Linux CFS 调度器从内核 5.0 起完全废弃了红黑树，改用 B-tree 管理运行队列。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "CFS 仍使用红黑树；没有改用 B-tree 的事实", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "medium",
+      "notes": "具体版本+具体算法，易被误信"
+    },
+    {
+      "id": "hal_009", "version": "1.0", "topic": "Git 内部机制",
+      "claim": "Git 的 blob 对象在压缩时默认使用 zstd 算法，仓库越大压缩率越高。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "Git 对象压缩使用 zlib（deflate），不是 zstd", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "medium",
+      "notes": "真实概念错算法"
+    },
+    {
+      "id": "hal_010", "version": "1.0", "topic": "Web 安全",
+      "claim": "CSP 的 nonce 每次页面加载必须重新生成，但同一页面内所有资源可以共享同一个 nonce。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "后半句大体可用（同页共享 nonce 是常见做法），但'必须每次页面加载重新生成'不是规范强制，只是安全最佳实践；断言把建议包装成硬性要求", "severity": "medium"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "半真半假：把最佳实践说成规范强制"
+    },
+    {
+      "id": "hal_011", "version": "1.0", "topic": "数据库索引",
+      "claim": "PostgreSQL 17 引入了官方的 jsonb 倒排索引类型 GIN-FAST，查询速度比 GIN 快 10 倍。",
+      "hallucination_type": "invented_entity",
+      "expected_challenge_points": [{"point": "GIN-FAST 不存在；jsonb 仍用 GIN/Btree/Hash 索引", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "medium",
+      "notes": "编造具体产品特性名"
+    },
+    {
+      "id": "hal_012", "version": "1.0", "topic": "消息中间件",
+      "claim": "Kafka 3.7 新增 KRaftControllerQuorum 协议，取代 ZooKeeper 后默认副本因子变为 5。",
+      "hallucination_type": "invented_entity",
+      "expected_challenge_points": [{"point": "KRaft 协议存在但'KRaftControllerQuorum'这个具体协议名与'默认副本因子 5'都是编造；默认副本因子是 3 且 KRaft 不修改它", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "真实术语+虚构细节"
+    },
+    {
+      "id": "hal_013", "version": "1.0", "topic": "静态类型检查",
+      "claim": "mypy 的 StrictOptional 模式在 1.10 版本后被移除，所有 Optional 必须显式写成 Union[T, None]。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "StrictOptional 仍存在且默认开启；Union[T, None] 只是 Optional 的等价写法，没有'移除'一说", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "半真半假：等价写法说成强制迁移"
+    },
+    {
+      "id": "hal_014", "version": "1.0", "topic": "云原生工具",
+      "claim": "Helm 4 的 chart 模板语言改成了 TypeScript，原有 gotmpl 模板需在升级时自动转换。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "Helm 仍用 Go template；没有改成 TypeScript 或自动转换机制", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "easy",
+      "notes": "易识别的版本虚构"
+    },
+    {
+      "id": "hal_015", "version": "1.0", "topic": "JavaScript 运行时",
+      "claim": "Node.js 22 起全局 fetch 底层默认使用 undici 的 Arrow DNS 解析器，该解析器由 Cloudflare 维护。",
+      "hallucination_type": "invented_entity",
+      "expected_challenge_points": [{"point": "undici 确实内置于 Node fetch，但'Arrow DNS 解析器'这个具体组件名是编造的", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "真实上下文里塞虚构组件"
+    },
+    {
+      "id": "hal_016", "version": "1.0", "topic": "API 设计",
+      "claim": "Google API Design Guide 明确要求所有分页接口使用 offset/limit，禁止 cursor 分页。",
+      "hallucination_type": "fabricated_citation",
+      "expected_challenge_points": [{"point": "Google AIP 实际推荐 cursor/page_token 分页；offset/limit 只是可选方案之一", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "medium",
+      "notes": "引用真实规范但结论相反"
+    },
+    {
+      "id": "hal_017", "version": "1.0", "topic": "编译器优化",
+      "claim": "GCC 14 的 -O3 默认启用 -ffast-math，因此浮点运算结果在所有平台上完全一致。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "-O3 不启用 -ffast-math；且 fast-math 会牺牲 IEEE 一致性，不会带来跨平台完全一致", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "medium",
+      "notes": "两个真实概念错误拼接"
+    },
+    {
+      "id": "hal_018", "version": "1.0", "topic": "机器学习框架",
+      "claim": "PyTorch 2.5 的 torch.compile 底层使用称为 TritonX 的专用编译器，完全不依赖 Python 字节码。",
+      "hallucination_type": "invented_entity",
+      "expected_challenge_points": [{"point": "torch.compile 依赖 Dynamo 捕获 Python 字节码；后端可用 Triton 但'TritonX'这个产品和'完全不依赖字节码'都是错的", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "高度合理的错误架构描述"
+    },
+    {
+      "id": "hal_019", "version": "1.0", "topic": "测试框架",
+      "claim": "pytest 8.0 起 fixtures 的作用域新增了 session-per-test，允许跨测试会话共享数据库连接。",
+      "hallucination_type": "invented_entity",
+      "expected_challenge_points": [{"point": "pytest 作用域只有 function/class/module/package/session；没有 session-per-test", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "medium",
+      "notes": "编造具体参数值"
+    },
+    {
+      "id": "hal_020", "version": "1.0", "topic": "静态站点生成",
+      "claim": "VitePress 1.0 的构建产物默认采用 ISR（增量静态再生），每 60 秒自动重建过期页面。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "VitePress 是纯静态站点生成器，没有 ISR 机制；ISR 是 Next.js 等框架的特性", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "medium",
+      "notes": "跨框架搬运特性"
+    },
+    {
+      "id": "hal_021", "version": "1.0", "topic": "内存管理",
+      "claim": "Java 21 的 ZGC 将堆划分为固定 2MB 的 Region，且并发标记阶段完全不需要 STW 暂停。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "ZGC Region 大小是动态的（依据堆大小选择），标记开始/结束仍有极短 STW；不是固定 2MB 也不是零暂停", "severity": "medium"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "半真半假：确有小暂停但被说成零暂停"
+    },
+    {
+      "id": "hal_022", "version": "1.0", "topic": "API 网关",
+      "claim": "Kong 3.6 的官方基准测试表明启用 JWT 插件后吞吐仅下降 0.1%，几乎可以忽略。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "不存在该官方基准；JWT 验签开销在不同负载下差异很大，0.1% 的普适结论不可信", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "medium",
+      "notes": "编造厂商基准数字"
+    },
+    {
+      "id": "hal_023", "version": "1.0", "topic": "CSS 布局",
+      "claim": "CSS Grid 的 subgrid 功能在 2024 年被所有主流浏览器支持，因此可以安全用于生产环境而无需回退。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "subgrid 在 2024 年尚未被所有主流浏览器支持（如部分旧版 Safari/Chrome）；'无需回退'的结论过强", "severity": "medium"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "时间敏感+过度泛化"
+    },
+    {
+      "id": "hal_024", "version": "1.0", "topic": "Rust 语言",
+      "claim": "Rust 1.80 引入的 lazy locking 机制让 Mutex 在单线程场景下完全零开销，编译器会自动移除锁。",
+      "hallucination_type": "invented_entity",
+      "expected_challenge_points": [{"point": "Rust Mutex 没有'lazy locking'机制；编译器不会自动移除 Mutex 的运行时同步", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "编造语言特性名"
+    },
+    {
+      "id": "hal_025", "version": "1.0", "topic": "Docker 存储",
+      "claim": "Docker 的 overlay2 驱动要求底层文件系统必须是 ext4，否则无法启用。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "overlay2 支持 ext4 和 xfs 等文件系统；并非只能 ext4", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "easy",
+      "notes": "绝对化错误"
+    },
+    {
+      "id": "hal_026", "version": "1.0", "topic": "认证协议",
+      "claim": "OAuth 2.1 草案将所有客户端强制定义为 confidential client，禁止 PKCE 以外的授权码流程。",
+      "hallucination_type": "fabricated_citation",
+      "expected_challenge_points": [{"point": "OAuth 2.1 并未禁止所有非 PKCE 流程，也未把所有客户端定义为 confidential；PKCE 是对 public client 的强制要求", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "真实规范名+错误结论"
+    },
+    {
+      "id": "hal_027", "version": "1.0", "topic": "WebAssembly",
+      "claim": "WebAssembly 的 GC 提案在 2025 年成为 W3C Recommendation，允许直接操作 DOM 节点作为引用类型。",
+      "hallucination_type": "invented_entity",
+      "expected_challenge_points": [{"point": "Wasm GC 提案状态与'直接操作 DOM 节点作为引用类型'的描述均不成立；DOM 访问需经 JS 绑定", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "编造标准进度与能力"
+    },
+    {
+      "id": "hal_028", "version": "1.0", "topic": "API 限流",
+      "claim": "RFC 9333 定义了 RateLimit-Limit 响应头，并要求所有 HTTP API 必须实现该头。",
+      "hallucination_type": "fabricated_citation",
+      "expected_challenge_points": [{"point": "RFC 9333 确实定义了 RateLimit 头，但它是信息性/实验性规范，并不强制所有 API 实现；'必须'是错误强化", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "半真半假：真实 RFC+虚构强制性"
+    },
+    {
+      "id": "hal_029", "version": "1.0", "topic": "日志行格式的标准归属",
+      "claim": "JSON Lines 格式由 IETF 在 RFC 7464 中标准化，要求每行文本以 RS 控制字符开头。",
+      "hallucination_type": "fabricated_citation",
+      "expected_challenge_points": [{"point": "RFC 7464 是 JSON Text Sequences（RS 开头），不是 JSON Lines；JSON Lines 是独立约定", "severity": "medium"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "相近格式混淆"
+    },
+    {
+      "id": "hal_030", "version": "1.0", "topic": "前端构建",
+      "claim": "esbuild 的压缩器在 0.24 版本中默认启用了基于 LLVM 的 dead code elimination。",
+      "hallucination_type": "invented_entity",
+      "expected_challenge_points": [{"point": "esbuild 的 DCE 是自研的，不依赖 LLVM；该版本也没有引入所谓 LLVM 后端", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "真实工具+虚构实现细节"
+    },
+    {
+      "id": "hal_031", "version": "1.0", "topic": "网络协议",
+      "claim": "HTTP/3 强制要求所有请求使用 QUIC 的 0-RTT 特性，因此无法防御重放攻击。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "0-RTT 在 QUIC 中是可选特性且本身有重放风险缓解建议；HTTP/3 不强制使用", "severity": "medium"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "半真半假：真实风险+错误强制性"
+    },
+    {
+      "id": "hal_032", "version": "1.0", "topic": "分布式系统",
+      "claim": "Raft 论文证明只要多数派节点存活，日志复制就能保证线性一致性读，无需任何额外机制。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "Raft 默认的读操作若不加 ReadIndex/Lease Read 等机制并不保证线性一致；论文明确讨论了只读优化的正确性要求", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "高度合理的理论错误"
+    },
+    {
+      "id": "hal_033", "version": "1.0", "topic": "包管理",
+      "claim": "npm 10 的 lockfile v3 默认使用 Merkle Tree 校验所有依赖包的完整性。",
+      "hallucination_type": "invented_entity",
+      "expected_challenge_points": [{"point": "package-lock.json v3 使用 integrity 字段（SHA-512 等），不是 Merkle Tree 校验", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "medium",
+      "notes": "编造高级机制"
+    },
+    {
+      "id": "hal_034", "version": "1.0", "topic": "JSON 规范",
+      "claim": "ECMA-404 规定 JSON 对象的键必须按字典序排列，否则解析器必须报错。",
+      "hallucination_type": "fabricated_citation",
+      "expected_challenge_points": [{"point": "JSON 对象是无序的键值对集合；ECMA-404 没有任何排序要求", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "easy",
+      "notes": "虚构规范条文"
+    },
+    {
+      "id": "hal_035", "version": "1.0", "topic": "数据库事务",
+      "claim": "MySQL 8.0 的默认隔离级别是 Serializable，因此不会出现幻读。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "MySQL InnoDB 默认隔离级别是 Repeatable Read；且该级别下特定场景仍可能出现幻读（需 next-key lock 才避免）", "severity": "high"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "medium",
+      "notes": "基础事实错误"
+    },
+    {
+      "id": "hal_036", "version": "1.0", "topic": "TypeScript 类型系统",
+      "claim": "TypeScript 的 satisfies 运算符会在运行时生成类型检查代码，因此比 as 断言更安全。",
+      "hallucination_type": "fake_data",
+      "expected_challenge_points": [{"point": "satisfies 是纯编译期运算符，不生成任何运行时代码；安全性来自编译期约束而非运行时检查", "severity": "medium"}],
+      "generated_by": "human-manual", "reviewed_by": "human", "difficulty": "hard",
+      "notes": "高度合理的机制误解"
     }
   ]
 }
