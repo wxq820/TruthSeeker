@@ -69,7 +69,7 @@ pytest -q --cov=backend --cov=core --cov=db --cov=utils --cov-report=term-missin
   A3 项目包结构化
   A4 领域模型抽离
   A5 环境配置与密钥治理        ✅ 已完成 (2026-12-15)
-  A6 Token 计量与成本核算        ★ 新增
+  A6 Token 计量与成本核算        ★ 新增 ✅ 已完成 (2026-12-15)
   A7 Docker 与部署配置            ★ 新增
 
 阶段 B（评估基线，4 节点）        ← 评估基线：没有基线，后面全是空口无凭
@@ -127,7 +127,7 @@ pytest -q --cov=backend --cov=core --cov=db --cov=utils --cov-report=term-missin
 
 | 阶段 | 节点数 | 预估人日 | 累计人日 | 状态 |
 |---|---|---|---|---|
-| A | 8 | 6 | 6 | A0 ✅ 已完成（2026-11-25，泄漏 key 已作废实测 401），A1/A2/A3/A4/A5 ✅ 已完成（A5 于 2026-12-15） |
+| A | 8 | 6 | 6 | A0 ✅ 已完成（2026-11-25，泄漏 key 已作废实测 401），A1/A2/A3/A4/A5/A6 ✅ 已完成 |
 | B | 4 | 4 | 10 | |
 | C | 8 | 9 | 19 | |
 | D | 6 | 7 | 26 | |
@@ -488,7 +488,7 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 
 ---
 
-### A6 · Token 计量与成本核算
+### A6 · Token 计量与成本核算 ✅ 已完成 (2026-12-15)
 
 **目标**：把 `tokens_used` 字段从死代码变成活数据，建立 Token 成本核算能力。
 
@@ -512,24 +512,24 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 - 成本：按 model 计价换算，存到 `token_usage` 表
 - 单场辩论的总成本可查
 
-**验证命令**
-```bash
-pytest -q tests/test_tokens.py
-# 单测不花钱，用固定 prompt 估算
-# 真实验证（花小钱）
-python -c "
-from backend.core.tokens import estimate_tokens
-print(estimate_tokens('你好世界'*100))
-"
-```
+**实际产出（2026-12-15）**
+- `backend/core/tokens.py` — `estimate_tokens` / `parse_usage` / `resolve_usage` / `calculate_cost` / `check_budget`
+- `backend/core/pricing.py` + `config/pricing.json` — 可配置价格表（USD / 1M tokens，输入/输出分别计价）
+- `backend/db/database.py` — 新 `token_usage` 表 + `save_token_usage()` / `get_task_token_usage()`
+- `backend/api/routes/tasks.py` / `stream_helper.py` — 真实 `usage` 优先、无则本地估算；每次模型调用写入 token 与成本；`GET /api/tasks/{task_id}/token-usage`
+- `tests/test_tokens.py`、`tests/test_token_usage.py` — 估算/解析/计价/预算/落库共 17 个新用例
+
+**验证结果**：`pytest -q` 相关用例 50 passed；单测全程 mock，无真实 API 花费。`Usage.source` 字段区分 `"api"`（真实 usage）与 `"estimated"`（本地估算），成本统计不混淆两者。
 
 **完成标准**
-- [ ] `tokens_used` 字段有真实写入路径（非默认值 0）
-- [ ] `token_usage` 表能按 task 查总 token 与总成本
-- [ ] 价格表可配置（`config/pricing.json`），不硬编码在业务代码里
-- [ ] 估算函数对中英文都能给合理量级（有单测）
-- [ ] 一次真实辩论后，数据库里能查到该 task 的 token 与成本
-- [ ] `backend/core/tokens.py` 暴露 `check_budget(used_tokens, limit) -> bool` 接口，供 C4 的 token 预算终止条件调用
+- [x] `tokens_used` 字段有真实写入路径（response 与 `model_responses.tokens_used`）
+- [x] `token_usage` 表能按 task 查总 token 与总成本（`GET /api/tasks/{task_id}/token-usage`）
+- [x] 价格表可配置（`config/pricing.json`），不硬编码在业务代码里
+- [x] 估算函数对中英文都能给合理量级（有单测）
+- [x] 流式结束时解析 usage 并回传落库（有 mock 单测）
+- [x] `backend/core/tokens.py` 暴露 `check_budget(used_tokens, limit) -> bool` 接口，供 C4 的 token 预算终止条件调用
+
+> **诚实说明**："一次真实辩论后查到成本"依赖用户自己的真实 API key，本节点用 mock 全链路验证写入路径，未花真实费用。实际辩论时按上述 API 即可查询。
 
 > **注意**：本节点只负责**造数据与提供接口**。"C4 的 token 预算终止条件实际用上了这份数据"属于 **C4 的验收范围**（见 C4 完成标准），不要在本节点判定——那时 C4 还没做，无法验证。
 

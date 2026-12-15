@@ -174,6 +174,26 @@ class Database:
                 ON interventions(task_id)
             """)
 
+            # A6: Token 用量与成本（每次模型调用一条，按 task 聚合查询）
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS token_usage (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    task_id TEXT NOT NULL,
+                    model_name TEXT NOT NULL,
+                    prompt_tokens INTEGER DEFAULT 0,
+                    completion_tokens INTEGER DEFAULT 0,
+                    total_tokens INTEGER DEFAULT 0,
+                    cost_usd REAL DEFAULT 0,
+                    is_estimated INTEGER DEFAULT 1,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (task_id) REFERENCES tasks(task_id)
+                )
+            """)
+            cursor.execute("""
+                CREATE INDEX IF NOT EXISTS idx_token_usage_task
+                ON token_usage(task_id)
+            """)
+
             # 数据库迁移：为现有对话表添加 is_pinned 字段（如果不存在）
             cursor.execute("PRAGMA table_info(conversations)")
             columns = [row[1] for row in cursor.fetchall()]
@@ -328,6 +348,56 @@ class Database:
         except Exception as e:
             logger.error(f"Failed to save model response: {e}")
             return False
+
+    def save_token_usage(self, task_id: str, model_name: str, prompt_tokens: int,
+                         completion_tokens: int, cost_usd: float, is_estimated: bool = False) -> bool:
+        """A6: 记录单次模型调用的 token 与成本。"""
+        try:
+            with self.get_connection() as conn:
+                conn.execute("""
+                    INSERT INTO token_usage
+                    (task_id, model_name, prompt_tokens, completion_tokens, total_tokens,
+                     cost_usd, is_estimated, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    task_id, model_name, prompt_tokens, completion_tokens,
+                    prompt_tokens + completion_tokens, cost_usd,
+                    int(is_estimated), datetime.now().isoformat(),
+                ))
+            return True
+        except Exception as e:
+            logger.error(f"Failed to save token usage: {e}")
+            return False
+
+    def get_task_token_usage(self, task_id: str) -> Dict:
+        """按 task 聚合 token 与成本；无记录时返回全零结构。"""
+        empty = {
+            "task_id": task_id, "prompt_tokens": 0, "completion_tokens": 0,
+            "total_tokens": 0, "cost_usd": 0.0, "calls": 0,
+        }
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.execute("""
+                    SELECT COALESCE(SUM(prompt_tokens), 0) AS p,
+                           COALESCE(SUM(completion_tokens), 0) AS c,
+                           COALESCE(SUM(cost_usd), 0) AS cost,
+                           COUNT(*) AS calls
+                    FROM token_usage WHERE task_id = ?
+                """, (task_id,))
+                row = cursor.fetchone()
+                if not row:
+                    return empty
+                return {
+                    "task_id": task_id,
+                    "prompt_tokens": row["p"],
+                    "completion_tokens": row["c"],
+                    "total_tokens": row["p"] + row["c"],
+                    "cost_usd": round(row["cost"], 6),
+                    "calls": row["calls"],
+                }
+        except Exception as e:
+            logger.error(f"Failed to get token usage: {e}")
+            return empty
 
     def get_task_responses(self, task_id: str) -> List[Dict]:
         """获取任务的所有模型响应"""

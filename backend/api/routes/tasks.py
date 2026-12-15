@@ -18,28 +18,32 @@ from api.routes.models import models_storage
 # 从 stream_helper 导入 manager 设置函数
 from api.routes.stream_helper import _stream_model, set_manager
 from core.crypto_storage import resolve_api_key
-
-# 延迟导入核心模块
 from core.prompt_engine import get_prompt_engine
+from core.tokens import Usage, resolve_usage
 from db.database import get_db
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
-from utils.state_enum import (
-    InterventionAction,
-    InterventionRecord,
-    ModelStatus,
-    RoleType,
-)
-from utils.state_enum import (
-    ModelResponse as ModelResponseRecord,
-)
-from utils.state_enum import (
-    TaskStatus as DBTaskStatus,
-)
+from utils.state_enum import InterventionAction, InterventionRecord, ModelStatus, RoleType
+from utils.state_enum import ModelResponse as ModelResponseRecord
+from utils.state_enum import TaskStatus as DBTaskStatus
 
 logger = logging.getLogger("truthseeker.tasks")
 
 router = APIRouter()
+
+# 最近一次 _call_model 的 token 用量（供调用方写入 tasks/DB；A6）
+_last_call_usage: Usage = Usage()
+
+
+def get_last_call_usage() -> Usage:
+    """返回最近一次模型调用（_call_model 或 _stream_model）解析出的 token 用量。"""
+    return _last_call_usage
+
+
+def set_last_call_usage(usage: Usage) -> None:
+    """流式调用结束后写回用量，供辩论调度落库。"""
+    global _last_call_usage
+    _last_call_usage = usage
 
 
 # ============== Pydantic Models ==============
@@ -69,6 +73,7 @@ class TaskStatus(BaseModel):
     progress_percent: float
     current_model_name: Optional[str] = None
     current_role: Optional[str] = None
+    total_tokens: int = 0
 
 
 class ModelResponse(BaseModel):
@@ -220,8 +225,15 @@ async def get_task_status(task_id: str):
         total_models=len(model_ids),
         progress_percent=progress,
         current_model_name=task.get("current_model_name"),
-        current_role=task.get("current_role")
+        current_role=task.get("current_role"),
+        total_tokens=task.get("total_tokens", 0),
     )
+
+
+@router.get("/{task_id}/token-usage")
+async def get_token_usage(task_id: str):
+    """A6: 按任务查询 token 累计与成本（数据库为准）"""
+    return get_db().get_task_token_usage(task_id)
 
 
 @router.post("/{task_id}/start")
@@ -489,8 +501,22 @@ async def run_debate(task_id: str):
                 # 流式调用 AI 模型并实时推送
                 content = await _stream_model(task_id, model_info, messages)
 
-                # 保存响应
+                # 保存响应（A6：usage 优先，无则本地估算；同时写入 token_usage 表）
                 is_error = content.startswith("[错误]") or content.startswith("[调用失败]")
+                usage = get_last_call_usage()
+                from core.tokens import calculate_cost
+
+                cost = 0.0 if is_error else calculate_cost(usage, model_info.get("model_name", ""))
+                _db_persist(
+                    f"save_token_usage(task={task_id}, round={round_num}, model={model_info['id']})",
+                    get_db().save_token_usage,
+                    task_id,
+                    model_info.get("model_name", ""),
+                    usage.prompt_tokens,
+                    usage.completion_tokens,
+                    cost,
+                    not usage.is_real,
+                )
                 response_data = {
                     "model_id": model_info["id"],
                     "model_name": model_info.get("model_name", ""),
@@ -500,8 +526,10 @@ async def run_debate(task_id: str):
                     "content": content,
                     "round_num": round_num,
                     "model_index": model_idx,
-                    "timestamp": datetime.now().isoformat()
+                    "timestamp": datetime.now().isoformat(),
+                    "tokens_used": usage.total_tokens,
                 }
+                task["total_tokens"] = task.get("total_tokens", 0) + usage.total_tokens
                 responses.append(response_data)
                 task["responses"] = responses
 
@@ -515,6 +543,7 @@ async def run_debate(task_id: str):
                         vendor=model_info.get("vendor", ""),
                         role=RoleType(role),
                         content=content,
+                        tokens_used=usage.total_tokens,
                         status=ModelStatus.FAILED if is_error else ModelStatus.SUCCESS,
                         error_message=content[:200] if is_error else None,
                     ),
@@ -646,6 +675,14 @@ async def _call_model(model_info: dict, messages: list) -> str:
     model_name = model_info.get("model_name", "")
     api_key = resolve_api_key(model_info, models_storage_crypto)
     base_url = model_info.get("base_url", "")
+    global _last_call_usage
+    _last_call_usage = Usage()
+
+    def _finish(data: Optional[dict], text: str) -> str:
+        """记录 usage（真实优先，否则估算），返回文本。"""
+        global _last_call_usage
+        _last_call_usage = resolve_usage(data, messages, text)
+        return text
 
     if not api_key:
         return f"[错误] {model_info.get('model_name', '未知模型')} 的 API Key 未设置，请在设置中配置"
@@ -676,7 +713,7 @@ async def _call_model(model_info: dict, messages: list) -> str:
 
                 if response.status_code == 200:
                     data = response.json()
-                    return data["choices"][0]["message"]["content"]
+                    return _finish(data, data["choices"][0]["message"]["content"])
                 else:
                     error_msg = response.text[:200] if response.text else f"HTTP {response.status_code}"
                     return f"[调用失败] {error_msg}"
@@ -735,10 +772,10 @@ async def _call_model(model_info: dict, messages: list) -> str:
                     # 根据 URL 格式判断响应格式
                     if base_url and base_url.strip():
                         # OpenAI 兼容格式
-                        return data["choices"][0]["message"]["content"]
+                        return _finish(data, data["choices"][0]["message"]["content"])
                     else:
                         # 原生 Anthropic 格式
-                        return data["content"][0]["text"]
+                        return _finish(data, data["content"][0]["text"])
                 else:
                     error_msg = response.text[:200] if response.text else f"HTTP {response.status_code}"
                     return f"[调用失败] {error_msg}"
@@ -762,7 +799,7 @@ async def _call_model(model_info: dict, messages: list) -> str:
 
                 if response.status_code == 200:
                     data = response.json()
-                    return data["choices"][0]["message"]["content"]
+                    return _finish(data, data["choices"][0]["message"]["content"])
                 else:
                     error_msg = response.text[:200] if response.text else f"HTTP {response.status_code}"
                     return f"[调用失败] {error_msg}"
@@ -787,7 +824,7 @@ async def _call_model(model_info: dict, messages: list) -> str:
 
                 if response.status_code == 200:
                     data = response.json()
-                    return data["choices"][0]["message"]["content"]
+                    return _finish(data, data["choices"][0]["message"]["content"])
                 else:
                     error_msg = response.text[:200] if response.text else f"HTTP {response.status_code}"
                     return f"[调用失败] {error_msg}"

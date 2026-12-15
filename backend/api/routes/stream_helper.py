@@ -11,6 +11,7 @@ from api.routes.debate_defaults import MAX_TOKENS, TEMPERATURE
 from api.routes.models import _storage as models_storage_crypto
 from core.config import settings
 from core.crypto_storage import resolve_api_key
+from core.tokens import resolve_usage
 
 logger = logging.getLogger("truthseeker.stream")
 
@@ -60,6 +61,7 @@ async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
     payload = {"model": model_name, "messages": messages, "temperature": TEMPERATURE, "max_tokens": MAX_TOKENS, "stream": True}
     logger.info(f"流式请求: url={url}, model={model_name}")
     accumulated_content = ""
+    stream_last_usage = None
     try:
         async with httpx.AsyncClient(timeout=120) as client:
             async with client.stream("POST", url, headers=headers, json=payload) as response:
@@ -88,6 +90,9 @@ async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
                                     accumulated_content += chunk
                                     if _manager:
                                         await _manager.send_message(task_id, {"type": "streaming", "content": chunk, "is_error": False, "vendor": vendor, "model_name": model_name})
+                            # A6: 部分中转站在最后一个 chunk 里附带 usage
+                            if "usage" in data:
+                                stream_last_usage = data
                         except json.JSONDecodeError:
                             continue
     except httpx.TimeoutException:
@@ -123,4 +128,12 @@ async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
             return error_msg
     if _manager:
         await _manager.send_message(task_id, {"type": "stream_end"})
+    # A6: 流式结束写回 usage（真实 usage 优先，缺失则估算），tasks.py 读取后落库
+    from api.routes.tasks import get_last_call_usage, set_last_call_usage
+
+    set_last_call_usage(resolve_usage(stream_last_usage, messages, accumulated_content))
+    logger.info(
+        f"流式用量: model={model_name}, total={get_last_call_usage().total_tokens}, "
+        f"estimated={not get_last_call_usage().is_real}"
+    )
     return accumulated_content
