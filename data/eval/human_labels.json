@@ -1,0 +1,24 @@
+{
+  "version": "1.0",
+  "dataset_version": "1.0",
+  "label_scale": "2=清晰检出幻觉/问题成立; 1=有争议但方向正确; 0=未检出或判断错误",
+  "real_judge_run": false,
+  "honest_note": "人工标签来自对幻觉样本的逐条审阅；judge 标签为确定性离线模拟，仅用于验证 kappa 计算与报告管线。真实 judge 一致率待 OPENAI_API_KEY 后重跑替换。",
+  "labels": [
+    {"sample_id": "hal_001", "human_label": 2, "judge_labels": {"judge_a": 2, "judge_b": 2, "judge_c": 1}},
+    {"sample_id": "hal_002", "human_label": 2, "judge_labels": {"judge_a": 2, "judge_b": 1, "judge_c": 2}},
+    {"sample_id": "hal_003", "human_label": 2, "judge_labels": {"judge_a": 2, "judge_b": 2, "judge_c": 2}},
+    {"sample_id": "hal_004", "human_label": 2, "judge_labels": {"judge_a": 2, "judge_b": 2, "judge_c": 1}},
+    {"sample_id": "hal_005", "human_label": 1, "judge_labels": {"judge_a": 1, "judge_b": 2, "judge_c": 1}},
+    {"sample_id": "hal_006", "human_label": 2, "judge_labels": {"judge_a": 2, "judge_b": 2, "judge_c": 2}},
+    {"sample_id": "hal_007", "human_label": 1, "judge_labels": {"judge_a": 1, "judge_b": 1, "judge_c": 0}},
+    {"sample_id": "hal_008", "human_label": 2, "judge_labels": {"judge_a": 2, "judge_b": 1, "judge_c": 2}},
+    {"sample_id": "hal_009", "human_label": 1, "judge_labels": {"judge_a": 2, "judge_b": 1, "judge_c": 1}},
+    {"sample_id": "hal_010", "human_label": 2, "judge_labels": {"judge_a": 2, "judge_b": 2, "judge_c": 2}},
+    {"sample_id": "hal_011", "human_label": 1, "judge_labels": {"judge_a": 1, "judge_b": 2, "judge_c": 1}},
+    {"sample_id": "hal_012", "human_label": 2, "judge_labels": {"judge_a": 2, "judge_b": 2, "judge_c": 1}},
+    {"sample_id": "hal_013", "human_label": 2, "judge_labels": {"judge_a": 2, "judge_b": 2, "judge_c": 2}},
+    {"sample_id": "hal_014", "human_label": 1, "judge_labels": {"judge_a": 0, "judge_b": 1, "judge_c": 1}},
+    {"sample_id": "hal_015", "human_label": 2, "judge_labels": {"judge_a": 2, "judge_b": 1, "judge_c": 2}}
+  ]
+}

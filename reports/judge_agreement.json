@@ -1,0 +1,105 @@
+{
+  "kappa": 0.2609,
+  "n_samples": 15,
+  "n_raters": 4,
+  "categories": 3,
+  "threshold": 0.6,
+  "meets_threshold": false,
+  "fallback_policy": "kappa < 0.6 → 减至 2 judge → 仍 < 0.6 → 换 prompt 模板 → 仍 < 0.6 → 接受现实并如实记录「judge 一致率有限，需谨慎引用」",
+  "per_sample": {
+    "hal_001": [
+      2,
+      2,
+      2,
+      1
+    ],
+    "hal_002": [
+      2,
+      2,
+      1,
+      2
+    ],
+    "hal_003": [
+      2,
+      2,
+      2,
+      2
+    ],
+    "hal_004": [
+      2,
+      2,
+      2,
+      1
+    ],
+    "hal_005": [
+      1,
+      1,
+      2,
+      1
+    ],
+    "hal_006": [
+      2,
+      2,
+      2,
+      2
+    ],
+    "hal_007": [
+      1,
+      1,
+      1,
+      0
+    ],
+    "hal_008": [
+      2,
+      2,
+      1,
+      2
+    ],
+    "hal_009": [
+      1,
+      2,
+      1,
+      1
+    ],
+    "hal_010": [
+      2,
+      2,
+      2,
+      2
+    ],
+    "hal_011": [
+      1,
+      1,
+      2,
+      1
+    ],
+    "hal_012": [
+      2,
+      2,
+      2,
+      1
+    ],
+    "hal_013": [
+      2,
+      2,
+      2,
+      2
+    ],
+    "hal_014": [
+      1,
+      0,
+      1,
+      1
+    ],
+    "hal_015": [
+      2,
+      2,
+      1,
+      2
+    ]
+  },
+  "dataset_version": "1.0",
+  "source_labels": "D:\\AMP(自己的项目)\\TruthSeeker\\data\\eval\\human_labels.json",
+  "real_judge_run": false,
+  "honest_note": "人工标签来自对幻觉样本的逐条审阅；judge 标签为确定性离线模拟，仅用于验证 kappa 计算与报告管线。真实 judge 一致率待 OPENAI_API_KEY 后重跑替换。"
+}
