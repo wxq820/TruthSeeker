@@ -1,0 +1,12 @@
+# D3 可选依赖：本地 embedding + chromadb 向量库
+# 默认路径（MockEmbedder + LocalVectorStore）不需要这些包，CI 无需安装。
+# 生产路径（BgeEmbedder + ChromaVectorStore）才需要：
+#
+#   pip install -r requirements-rag.txt
+#
+# 版本说明：
+# - chromadb 0.4.x → 0.5.x 有 breaking API 变更，锁定 0.5.x
+# - sentence-transformers 2.x 兼容 bge-small-zh-v1.5
+# - 模型权重下载到 data/models/（已加入 .gitignore），首次需联网，之后离线
+chromadb>=0.5,<0.6
+sentence-transformers>=2.7,<4

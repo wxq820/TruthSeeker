@@ -9,3 +9,5 @@ cryptography==42.0.8
 python-dotenv==1.0.1
 # MCP SDK 0.9.1 是最后一个兼容 pydantic 2.5.x 的版本（1.x 要求 >=2.7.2）
 mcp==0.9.1
+# D3 RAG 可选依赖（chromadb / sentence-transformers）见 requirements-rag.txt；
+# 默认 MockEmbedder + LocalVectorStore 无需安装，避免破坏上述固定版本组合。

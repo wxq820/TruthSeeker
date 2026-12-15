@@ -52,3 +52,7 @@ data/.secret.key
 
 # Evaluation reports (B3+): committed baselines must be named explicitly
 reports/
+
+# D3: local vector store & embedding model weights (do not commit)
+data/chroma/
+data/models/

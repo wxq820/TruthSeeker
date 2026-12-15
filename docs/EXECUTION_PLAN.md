@@ -1281,7 +1281,7 @@ pytest -q tests/test_rag_chunking.py
 
 ---
 
-### D3 · 本地 embedding 与向量库
+### D3 · 本地 embedding 与向量库 ✅ 已完成 (2026-12-15)
 
 **目标**：本地 embedding 模型 + 嵌入式向量库，**全链路不外网**。
 
@@ -1313,12 +1313,21 @@ print(len(res), [x['doc_name'] for x in res])
 ```
 
 **完成标准**
-- [ ] 单测全程用 mock embedding，CI 不下载模型
-- [ ] 10 篇文档全部入库，块数合理（每篇 5-20 块）
-- [ ] 检索返回结果含 `doc_name` / `heading_path` / `start_char` / `end_char`
-- [ ] 向量库持久化到 `data/chroma/`，重启后仍可检索
-- [ ] `data/chroma/` 和模型权重目录加入 `.gitignore`
-- [ ] 文档明确记录模型版本与维度
+- [x] 单测全程用 mock embedding，CI 不下载模型
+- [x] 10 篇文档全部入库，块数合理（每篇 5-20 块）
+- [x] 检索返回结果含 `doc_name` / `heading_path` / `start_char` / `end_char`
+- [x] 向量库持久化到 `data/chroma/`，重启后仍可检索
+- [x] `data/chroma/` 和模型权重目录加入 `.gitignore`
+- [x] 文档明确记录模型版本与维度
+
+**实现记录（2026-12-15）**
+- `backend/rag/embedder.py`：`Embedder` 协议；`MockEmbedder`（bigram 哈希，确定性、L2 归一化，相近文本相似向量）；`BgeEmbedder`（bge-small-zh-v1.5，512 维，懒加载 sentence-transformers，模型缓存 `data/models/`）。`create_embedder('mock'|'bge')` 工厂。
+- `backend/rag/vector_store.py`：`VectorStore` 协议；`LocalVectorStore`（numpy 余弦 + JSON 持久化，零依赖默认路径）；`ChromaVectorStore`（chromadb 0.5.x 懒加载，缺依赖时明确 RuntimeError）。统一结果结构含全部溯源字段 + score。`create_vector_store('local'|'chroma')` 工厂。
+- `backend/rag/retriever.py`：`Retriever` 统一 ingest + search，组件可注入；默认 mock/local 零外网组合。
+- `backend/rag/__main__.py`：`python -m backend.rag.ingest --docs ... --persist ...` 摄入 CLI；真实运行验证 10 篇入库、检索返回 5 条含溯源字段。
+- `requirements-rag.txt`：可选依赖 `chromadb>=0.5,<0.6` + `sentence-transformers>=2.7,<4`；主 `requirements.txt` 加指引注释，避免安装破坏现有 pin 组合（CI 不需要）。
+- `.gitignore`：`data/chroma/`、`data/models/` 排除。
+- `tests/test_rag_store.py` 14 用例：mock 确定性/归一化/相似性、工厂、BGE 懒加载不下载、本地库写入/覆盖/持久化/损坏恢复/清空、chroma 缺依赖优雅降级、真实 10 篇摄入检索。全量 438 passed。
 
 ---
 

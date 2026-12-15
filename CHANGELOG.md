@@ -271,6 +271,13 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段D/D3: 本地 embedding 与向量库 - mock本地双实现/全链路不外网/持久化/溯源字段
+  - 新增: `backend/rag/embedder.py`（MockEmbedder bigram哈希 + BgeEmbedder bge-small-zh-v1.5 512维懒加载）
+  - 新增: `backend/rag/vector_store.py`（LocalVectorStore numpy+JSON 零依赖 + ChromaVectorStore 可选）
+  - 新增: `backend/rag/retriever.py` + `backend/rag/__main__.py` 摄入CLI
+  - 新增: `requirements-rag.txt` 可选依赖；`.gitignore` 排除 data/chroma/ 与 data/models/
+  - 新增: `tests/test_rag_store.py` 14用例（全程 mock，CI 不下载模型）
+  - 验证: 真实摄入 10 篇入库、检索返回含溯源字段；全量 `pytest -q` 438 passed，`ruff check .` 通过
 - 阶段D/D2: 摄入管道与切块 - 空行切块/字符偏移溯源/标题层级/超长切分/增量覆盖
   - 新增: `backend/rag/chunking.py`（Chunk + chunk_text/chunk_markdown_file，偏移精确可还原）
   - 新增: `backend/rag/ingest.py`（ChunkStore 协议 + Json/InMemory 实现，按 doc_id 段落级覆盖）

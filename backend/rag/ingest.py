@@ -10,7 +10,10 @@ import logging
 from pathlib import Path
 from typing import Dict, List, Optional, Protocol
 
-from rag.chunking import Chunk, chunk_markdown_file, chunk_text
+try:  # 兼容 pytest（backend 在 sys.path）与 python -m backend.rag.ingest
+    from rag.chunking import Chunk, chunk_markdown_file, chunk_text
+except ImportError:  # pragma: no cover - 由 __main__ 入口触发
+    from backend.rag.chunking import Chunk, chunk_markdown_file, chunk_text
 
 logger = logging.getLogger("truthseeker.rag.ingest")
 
