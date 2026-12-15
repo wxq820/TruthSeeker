@@ -189,6 +189,22 @@ export const conversationApi = {
     ),
 };
 
+// RAG APIs (D5: 段落级引用溯源)
+export const ragApi = {
+  getPassage: (docId: string, startChar: number, endChar: number) =>
+    fetchJson<{ doc_id: string; start_char: number; end_char: number; content: string }>(
+      `${API_BASE}/rag/documents/${encodeURIComponent(docId)}/passage?start_char=${startChar}&end_char=${endChar}`
+    ),
+  getDocument: (docId: string) =>
+    fetchJson<{ doc_id: string; doc_name: string; content: string }>(
+      `${API_BASE}/rag/documents/${encodeURIComponent(docId)}`
+    ),
+  search: (q: string, topK = 5) =>
+    fetchJson<Array<Record<string, unknown> & { doc_id: string; heading_path: string; start_char: number; end_char: number; content: string }>>(
+      `${API_BASE}/rag/search?q=${encodeURIComponent(q)}&top_k=${topK}`
+    ),
+};
+
 // Prompt APIs
 export interface Prompt {
   id: string;

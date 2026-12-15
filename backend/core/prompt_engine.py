@@ -5,8 +5,14 @@ Prompt 引擎模块
 
 import json
 import logging
+import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+_sys_root = Path(__file__).resolve().parents[2]
+if str(_sys_root / "backend") not in sys.path:
+    sys.path.insert(0, str(_sys_root / "backend"))
+from rag.citation import citation_instruction  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -94,6 +100,8 @@ class PromptEngine:
             user_intervention=f"\n\n【用户追加意见】\n{user_intervention}" if user_intervention else "",
             context_history=f"\n\n【历史上下文】\n{context_history}" if context_history else ""
         )
+        # D5: 辩驳者引用规范（仅注入辩论角色，不改动立论者/压缩器）
+        prompt += citation_instruction()
 
         return [{"role": "user", "content": prompt}]
 
@@ -111,6 +119,7 @@ class PromptEngine:
             debate_history=debate_history,
             user_final_notes=f"\n\n【用户最终意见】\n{user_final_notes}" if user_final_notes else ""
         )
+        prompt += citation_instruction()
 
         return [{"role": "user", "content": prompt}]
 

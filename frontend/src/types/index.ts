@@ -29,6 +29,8 @@ export interface ChatMessage {
   is_streaming?: boolean;
   /** C8: 该条发言期间发生的工具调用（折叠面板展示） */
   tool_calls?: ToolCallRecord[];
+  /** D5: 发言中出现的段落级引用（随消息落库，可回放） */
+  citations?: Citation[];
 }
 
 export interface Model {
@@ -108,6 +110,20 @@ export interface ToolCallRecord {
   result_preview: string;
   elapsed_ms: number;
   step?: number;
+}
+
+// D5: 段落级引用记录（kind=ref 可点击还原原文）
+export interface Citation {
+  kind: 'ref' | 'uncertain' | 'conflict';
+  doc_id?: string;
+  chunk_index?: number;
+  start_char?: number;
+  end_char?: number;
+  heading_path?: string;
+  quote?: string;
+  text?: string;
+  start_offset: number;
+  end_offset: number;
 }
 
 export interface TraceEventData {

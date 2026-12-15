@@ -58,5 +58,6 @@ reports/*
 
 # D3: local vector store & embedding model weights (do not commit)
 data/chroma/
+data/chroma-api/
 data/chroma-eval/
 data/models/

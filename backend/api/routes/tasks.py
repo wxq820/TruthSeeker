@@ -29,6 +29,7 @@ from core.tokens import Usage, resolve_usage
 from db.database import get_db
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
+from rag.citation import parse_citations, parse_conflicts, parse_uncertain
 from utils.state_enum import InterventionAction, InterventionRecord, ModelStatus, RoleType
 from utils.state_enum import ModelResponse as ModelResponseRecord
 from utils.state_enum import TaskStatus as DBTaskStatus
@@ -649,6 +650,11 @@ async def run_debate(task_id: str):
                         else "unverified"
                     ),
                 }
+                # D5: 从发言解析段落级引用，落库并随 model_response 推送前端
+                citations = parse_citations(content) + parse_uncertain(content) + parse_conflicts(content)
+                citations.sort(key=lambda c: c["start_offset"])
+                response_data["citations"] = citations
+
                 task["total_tokens"] = task.get("total_tokens", 0) + usage.total_tokens
                 responses.append(response_data)
                 task["responses"] = responses
@@ -669,6 +675,7 @@ async def run_debate(task_id: str):
                     ),
                     round_num,
                     model_idx,
+                    citations=citations,
                 )
 
                 # C3: 落库 Agent 循环产生的工具调用记录
@@ -703,6 +710,7 @@ async def run_debate(task_id: str):
                     "is_error": is_error,
                     "task_id": task_id,
                     "verification_status": response_data["verification_status"],
+                    "citations": citations,
                 })
 
                 await asyncio.sleep(0.5)

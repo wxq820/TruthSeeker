@@ -82,6 +82,7 @@ class Database:
                     status TEXT DEFAULT 'SUCCESS',
                     error_message TEXT,
                     created_at TEXT NOT NULL,
+                    citations TEXT,
                     FOREIGN KEY (task_id) REFERENCES tasks(task_id)
                 )
             """)
@@ -146,10 +147,14 @@ class Database:
                 ON messages(conversation_id)
             """)
 
+            # D5: 旧库升级补充 citations 列
+            cols = {row[1] for row in cursor.execute("PRAGMA table_info(model_responses)")}
+            if "citations" not in cols:
+                cursor.execute("ALTER TABLE model_responses ADD COLUMN citations TEXT")
+
             # Prompt 模板表
             cursor.execute("""
-                CREATE TABLE IF NOT EXISTS prompts (
-                    id TEXT PRIMARY KEY,
+                CREATE TABLE IF NOT EXISTS prompts (                    id TEXT PRIMARY KEY,
                     role TEXT NOT NULL,
                     name TEXT NOT NULL,
                     description TEXT,
@@ -367,15 +372,18 @@ class Database:
 
     # ==================== 模型响应操作 ====================
 
-    def save_model_response(self, task_id: str, response: ModelResponse, round_num: int, model_index: int) -> bool:
-        """保存模型响应"""
+    def save_model_response(
+        self, task_id: str, response: ModelResponse, round_num: int, model_index: int,
+        citations: Optional[List[Dict]] = None,
+    ) -> bool:
+        """保存模型响应（D5: citations 随发言落库，供回放）"""
         try:
             with self.get_connection() as conn:
                 cursor = conn.cursor()
                 cursor.execute("""
                     INSERT INTO model_responses
-                    (task_id, round_num, model_index, model_id, model_name, vendor, role, content, tokens_used, status, error_message, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (task_id, round_num, model_index, model_id, model_name, vendor, role, content, tokens_used, status, error_message, created_at, citations)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     task_id,
                     round_num,
@@ -388,7 +396,8 @@ class Database:
                     response.tokens_used,
                     response.status.value,
                     response.error_message,
-                    response.timestamp.isoformat()
+                    response.timestamp.isoformat(),
+                    json.dumps(citations or [], ensure_ascii=False),
                 ))
             return True
         except Exception as e:

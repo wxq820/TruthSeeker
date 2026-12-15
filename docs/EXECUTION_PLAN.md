@@ -1369,7 +1369,7 @@ python -m backend.eval.retrieval_eval --pairs data/eval/retrieval_pairs.json --o
 
 ---
 
-### D5 · 段落级引用溯源
+### D5 · 段落级引用溯源 ✅ 已完成 (2026-12-15)
 
 **目标**：辩驳者发言引用内部文档时，能溯源到**具体段落**（含字符偏移），前端可"跳转到具体位置"。
 
@@ -1389,11 +1389,19 @@ cd frontend && npm run lint && npm run build
 ```
 
 **完成标准**
-- [ ] 引用格式包含文档名、标题路径、字符偏移
-- [ ] 前端点击引用可查看原文段落
-- [ ] 偏移能准确定位（测试断言还原的文本与引用内容一致）
-- [ ] 引用信息随发言一起落库（可回放）
-- [ ] 未核实/存疑的引用有明确视觉区分
+- [x] 引用格式包含文档名、标题路径、字符偏移
+- [x] 前端点击引用可查看原文段落
+- [x] 偏移能准确定位（测试断言还原的文本与引用内容一致）
+- [x] 引用信息随发言一起落库（可回放）
+- [x] 未核实/存疑的引用有明确视觉区分
+
+**实现记录（2026-12-15）**
+- `backend/rag/citation.py`：`[REF doc_id:chunk:start:end|标题路径|摘录]` / `[UNCERTAIN ...]` / `[CONFLICT ...]` 格式化与解析；`restore_passage()` 按偏移还原原文，`verify_citation()` 校验摘录与原文一致，越界/编码异常返回 None。
+- `backend/core/prompt_engine.py`：辩驳者与终审者提示词注入引用规范（含证据不足时回答「知识库未收录，无法确认」）；立论者/压缩器保持原样。
+- `backend/api/routes/tasks.py` + `stream_helper.py`：发言文本解析引用，随 `model_response` WebSocket 消息推送前端，并写入 `model_responses.citations` 列（旧库自动迁移）。
+- `backend/api/routes/rag.py`：`GET /api/rag/documents/{doc_id}`、 `GET /api/rag/documents/{doc_id}/passage?start_char=&end_char=`、`GET /api/rag/search`；路径穿越与越界偏移均返回 4xx。
+- `frontend/src/components/chat/CitationList.tsx`：引用按钮 + 原文段落弹层；未核实（琥珀色）与冲突（紫色）有视觉区分；集成到 ChatBubble 与 `model_response` 消息流。
+- `tests/test_rag_citation.py` 7 用例：格式/解析/偏移校验往返、异常输入、提示词注入、落库、文档/段落 API、检索 API。全量 451 passed；前端 lint + build 通过。
 
 ---
 

@@ -223,7 +223,7 @@ export function onToolPermissionRequest(
 }
 
 export function onModelResponse(
-  handler: (response: { round: number; model_index: number; content: string; is_error: boolean; model_name: string; role: string; vendor: string }, taskId: string) => void
+  handler: (response: { round: number; model_index: number; content: string; is_error: boolean; model_name: string; role: string; vendor: string; citations?: import('../types').Citation[] }, taskId: string) => void
 ): () => void {
   return debateWs.onMessage((msg) => {
     if (msg.type === 'model_response') {
@@ -236,6 +236,7 @@ export function onModelResponse(
           model_name: (msg.model_name as string) || '',
           role: (msg.role as string) || '',
           vendor: (msg.vendor as string) || '',
+          citations: (msg.citations as import('../types').Citation[]) || [],
         },
         msg.task_id as string
       );

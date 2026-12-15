@@ -149,6 +149,7 @@ export function BottomInput() {
             model_name: response.model_name,
             vendor: response.vendor,
             role: response.role,
+            citations: response.citations || [],
           });
         } else {
           addMessage({
@@ -157,6 +158,7 @@ export function BottomInput() {
             model_name: response.model_name,
             vendor: response.vendor,
             role: response.role,
+            citations: response.citations || [],
           });
         }
         if (convId) {

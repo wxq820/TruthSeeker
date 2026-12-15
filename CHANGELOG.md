@@ -271,6 +271,12 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段D/D5: 段落级引用溯源 - 引用标记/偏移还原/WS推送/落库/前端查看器
+  - 新增: `backend/rag/citation.py`（REF/UNCERTAIN/CONFLICT 标记格式化、解析与偏移校验）
+  - 新增: `backend/api/routes/rag.py`（文档原文、段落偏移与检索 API，防路径穿越）
+  - 新增: `frontend/src/components/chat/CitationList.tsx`（引用列表 + 原文弹层 + 未核实/冲突视觉区分）
+  - 调整: 辩驳者/终审者提示词注入引用规范；model_response 推送 citations 并写入 model_responses.citations（旧库自动迁移）
+  - 新增: `tests/test_rag_citation.py` 7用例；全量 `pytest -q` 451 passed，`ruff check .`、前端 lint/build 通过
 - 阶段D/D4: 检索封装与 recall@5 评估 - 25 query/纯向量基线/可复现报告/诚实标注
   - 新增: `backend/eval/retrieval_eval.py`（load_pairs/evaluate/build_report + CLI；逐条命中明细、回退策略状态）
   - 新增: `data/eval/retrieval_pairs.json` 25条提问口吻 query，覆盖全部10篇内部文档

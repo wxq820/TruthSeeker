@@ -20,7 +20,7 @@ if str(_this_dir) not in sys.path:
 if str(_root_dir) not in sys.path:
     sys.path.insert(0, str(_root_dir))
 
-from api.routes import conversations, models, prompts, tasks
+from api.routes import conversations, models, prompts, rag, tasks
 
 # 创建 FastAPI 应用
 app = FastAPI(
@@ -46,6 +46,7 @@ app.include_router(tasks.router, prefix="/api/tasks", tags=["Tasks"])
 app.include_router(models.router, prefix="/api/models", tags=["Models"])
 app.include_router(conversations.router, prefix="/api/conversations", tags=["Conversations"])
 app.include_router(prompts.router, prefix="/api/prompts", tags=["Prompts"])
+app.include_router(rag.router, prefix="/api/rag", tags=["RAG"])
 
 
 @app.get("/")

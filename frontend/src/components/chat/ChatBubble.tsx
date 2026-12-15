@@ -7,6 +7,7 @@ import { useAppStore } from '../../store/appStore';
 import { getVendorLogo } from '../../lib/vendorLogos';
 import { Bot } from 'lucide-react';
 import { ToolCallPanel } from './ToolCallPanel';
+import { CitationList } from './CitationList';
 
 interface ChatBubbleProps {
   message: ChatMessage;
@@ -60,6 +61,9 @@ export function ChatBubble({ message }: ChatBubbleProps) {
           <p className="text-xs text-gray-400 mb-1 leading-tight">{senderName}</p>
         )}
         {content}
+        {message.citations && message.citations.length > 0 && (
+          <CitationList citations={message.citations} />
+        )}
         {/* C8: 该次发言期间的工具调用轨迹 */}
         {message.tool_calls && message.tool_calls.length > 0 && (
           <ToolCallPanel calls={message.tool_calls} />
@@ -83,7 +87,7 @@ export function ChatBubble({ message }: ChatBubbleProps) {
       case 'response':
         return renderAiBubble(
           <div className="max-w-[75%] bg-dark-300 text-gray-200 px-4 py-3 rounded-2xl rounded-bl-sm border border-dark-500">
-            <div className="text-sm [&_p]:my-1 [&_h1]:text-lg [&_h1]:font-bold [&_h1]:mb-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:mb-1 [&_h3]:text-sm [&_h3]:font-medium [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5 [&_code]:bg-dark-400 [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-xs [&_pre]:bg-dark-400 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:overflow-x-auto [&_pre]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:border-dark-500 [&_blockquote]:pl-3 [&_blockquote]:text-gray-400 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-dark-500 [&_th]:p-1 [&_td]:border [&_td]:border-dark-500 [&_td]:p-1 [&_hr]:border-dark-500 [&_strong]:font-semibold [&_em]:italic">
+            <div className="text-sm [&_del]:text-amber-500/70 [&_p]:my-1 [&_h1]:text-lg [&_h1]:font-bold [&_h1]:mb-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:mb-1 [&_h3]:text-sm [&_h3]:font-medium [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5 [&_code]:bg-dark-400 [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-xs [&_pre]:bg-dark-400 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:overflow-x-auto [&_pre]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:border-dark-500 [&_blockquote]:pl-3 [&_blockquote]:text-gray-400 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-dark-500 [&_th]:p-1 [&_td]:border [&_td]:border-dark-500 [&_td]:p-1 [&_hr]:border-dark-500 [&_strong]:font-semibold [&_em]:italic">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
             </div>
           </div>
