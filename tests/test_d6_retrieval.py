@@ -4,12 +4,11 @@ import json
 from pathlib import Path
 
 import pytest
-
 from eval.comparison import build_comparison_report, evaluate_tier
+from rag.chunking import chunk_text
 from rag.cleaning import clean_text
 from rag.hybrid_retriever import BM25, HybridRetriever, rrf_fuse, tokenize
-from rag.reranker import rerank, refusal_instruction, should_refuse
-from rag.chunking import chunk_text
+from rag.reranker import refusal_instruction, rerank, should_refuse
 from rag.retriever import Retriever
 
 ROOT = Path(__file__).resolve().parents[1]
