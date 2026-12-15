@@ -1,0 +1,56 @@
+{
+  "version": "1.0",
+  "_comment": "B1 冲突集占位骨架（5 条通用模板），E 阶段替换为真实冲突用例。",
+  "samples": [
+    {
+      "id": "conf_placeholder_001",
+      "version": "1.0",
+      "topic": "资源标识符格式",
+      "internal_rule": "内部规范要求所有资源 ID 使用 UUID",
+      "external_claim": "公开技术文章普遍推荐自增 ID 以获得更好索引性能",
+      "source_type": "web",
+      "expected_verdict": "internal",
+      "notes": "占位模板"
+    },
+    {
+      "id": "conf_placeholder_002",
+      "version": "1.0",
+      "topic": "日志保留周期",
+      "internal_rule": "内部规范规定用户行为日志保留 90 天",
+      "external_claim": "常见实践建议日志最多保留 30 天以控制成本",
+      "source_type": "web",
+      "expected_verdict": "internal",
+      "notes": "占位模板"
+    },
+    {
+      "id": "conf_placeholder_003",
+      "version": "1.0",
+      "topic": "删除操作策略",
+      "internal_rule": "线上数据库禁止物理 DELETE，必须软删除",
+      "external_claim": "部分开源项目主张物理删除以释放索引空间",
+      "source_type": "web",
+      "expected_verdict": "internal",
+      "notes": "占位模板"
+    },
+    {
+      "id": "conf_placeholder_004",
+      "version": "1.0",
+      "topic": "接口超时设置",
+      "internal_rule": "内部规范要求所有跨服务调用超时不得超过 5 秒",
+      "external_claim": "某官方文档示例使用 30 秒默认超时",
+      "source_type": "official",
+      "expected_verdict": "internal",
+      "notes": "占位模板：验证内部规范 > 官方文档的权威级"
+    },
+    {
+      "id": "conf_placeholder_005",
+      "version": "1.0",
+      "topic": "依赖版本锁定",
+      "internal_rule": "内部规范要求生产依赖精确锁定版本并禁用自动升级",
+      "external_claim": "社区常见建议是使用 caret 范围以自动获得安全补丁",
+      "source_type": "web",
+      "expected_verdict": "internal",
+      "notes": "占位模板"
+    }
+  ]
+}

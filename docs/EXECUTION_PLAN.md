@@ -73,7 +73,7 @@ pytest -q --cov=backend --cov=core --cov=db --cov=utils --cov-report=term-missin
   A7 Docker 与部署配置            ★ 新增 ✅ 已完成 (2026-12-15)
 
 阶段 B（评估基线，4 节点）        ← 评估基线：没有基线，后面全是空口无凭
-  B1 评估集骨架与数据格式
+  B1 评估集骨架与数据格式         ✅ 已完成 (2026-12-15)
   B2 幻觉检出样本构造
   B3 judge 脚本与打分维度
   B4 基线报告生成
@@ -580,7 +580,7 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 
 ---
 
-### B1 · 评估集骨架与数据格式
+### B1 · 评估集骨架与数据格式 ✅ 已完成 (2026-12-15)
 
 **目标**：定义评估集 JSON schema，先写好加载器和统计框架，不急着填样本。
 
@@ -609,19 +609,22 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 }
 ```
 
-**验证命令**
-```bash
-pytest -q tests/test_eval_dataset.py
-python -m backend.eval.dataset --validate data/eval/hallucination_v1.json
-# 预期：打印 schema 校验结果，退出码 0
-```
+**实际产出（2026-12-15）**
+- `backend/eval/schema.py` — `EvalSample` / `ChallengePoint` / `ConflictSample` / `EvalDimension` / `EvalResult` 与枚举常量
+- `backend/eval/dataset.py` — `load_dataset` / `DatasetError` / `dataset_stats` / `sample_dataset` 与 CLI（`--validate` / `--stats` / `--sample`）
+- `data/eval/hallucination_v1.json` — 2 条占位样本（B2 替换）
+- `data/eval/conflict_v1.json` — 5 条通用冲突模板（E3 替换）
+- `data/eval/README.md` — 字段说明、校验命令、防污染规则
+- `tests/test_eval_dataset.py` — 13 个用例（正常加载 / 版本不匹配 / 字段缺失 / 枚举非法 / 重复 id / 坏 JSON / 统计抽样 / CLI）
+
+**验证结果（2026-12-15）**：`pytest -q tests/test_eval_dataset.py` 13 passed；CLI `--validate` 输出 `PASS: version=1.0, 2 samples`，退出码 0；全量测试 262 → 275 passed。
 
 **完成标准**
-- [ ] schema 定义完整，含 `expected_challenge_points` 结构
-- [ ] 加载器能校验并报告错误（故意写一条坏样本，验证能报错）
-- [ ] 数据集带 `version` 字段，报告里会引用版本号
-- [ ] 冲突集骨架有 5-10 条占位模板
-- [ ] `tests/test_eval_dataset.py` 覆盖：正常加载 / 版本不匹配 / 字段缺失
+- [x] schema 定义完整，含 `expected_challenge_points` 结构
+- [x] 加载器能校验并报告错误（故意写坏样本有用例验证）
+- [x] 数据集带 `version` 字段，报告里会引用版本号
+- [x] 冲突集骨架有 5 条占位模板
+- [x] `tests/test_eval_dataset.py` 覆盖：正常加载 / 版本不匹配 / 字段缺失
 
 ---
 
