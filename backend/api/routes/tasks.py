@@ -506,12 +506,22 @@ async def run_debate(task_id: str):
                 # 流式调用 AI 模型并实时推送（C3: 默认走 Agent 循环，可用 USE_AGENT_LOOP=false 切回）
                 if settings.USE_AGENT_LOOP:
                     content = await _agent_speech(task_id, model_info, messages)
+                    # C4: 工具不可用时标注，辩论不中断
+                    if (
+                        _last_agent_result is not None
+                        and _last_agent_result.verification_status == "unavailable"
+                    ):
+                        content = content.rstrip() + "\n[注：该条引用未能核实，工具不可用]"
                 else:
                     content = await _stream_model(task_id, model_info, messages)
                     globals()["_last_agent_result"] = None
 
                 # 保存响应（A6：usage 优先，无则本地估算；同时写入 token_usage 表）
-                is_error = content.startswith("[错误]") or content.startswith("[调用失败]")
+                is_error = (
+                    content.startswith("[错误]")
+                    or content.startswith("[调用失败]")
+                    or content.startswith("[模型调用失败]")
+                )
                 usage = get_last_call_usage()
                 from core.tokens import calculate_cost
 
@@ -537,6 +547,12 @@ async def run_debate(task_id: str):
                     "model_index": model_idx,
                     "timestamp": datetime.now().isoformat(),
                     "tokens_used": usage.total_tokens,
+                    # C4: 每条发言带验证状态（verified / unverified / unavailable）
+                    "verification_status": (
+                        _last_agent_result.verification_status
+                        if settings.USE_AGENT_LOOP and _last_agent_result is not None
+                        else "unverified"
+                    ),
                 }
                 task["total_tokens"] = task.get("total_tokens", 0) + usage.total_tokens
                 responses.append(response_data)
@@ -590,7 +606,8 @@ async def run_debate(task_id: str):
                     "role": role_display,
                     "content": content,
                     "is_error": is_error,
-                    "task_id": task_id
+                    "task_id": task_id,
+                    "verification_status": response_data["verification_status"],
                 })
 
                 await asyncio.sleep(0.5)
@@ -725,14 +742,16 @@ async def _agent_speech(task_id: str, model_info: dict, messages: list) -> str:
         caller,
         tool_registry=registry,
         max_steps=settings.AGENT_MAX_STEPS,
+        token_budget=settings.AGENT_TOKEN_BUDGET,
     )
-    # 记录工具调用数供后续落库（C4 完善）
+    # C4: 记录终止原因与验证状态
     logger.info(
-        "agent speech: model=%s steps=%d tool_calls=%d converged=%s",
+        "agent speech: model=%s steps=%d tool_calls=%d termination=%s verification=%s",
         model_info.get("model_name", ""),
         result.steps,
         result.tool_call_count,
-        result.converged_naturally,
+        result.termination,
+        result.verification_status,
     )
     global _last_agent_result
     _last_agent_result = result

@@ -112,6 +112,11 @@ class Settings:
         return self._get_int("AGENT_MAX_STEPS", 8)
 
     @property
+    def AGENT_TOKEN_BUDGET(self) -> int:
+        """C4: 单次 Agent 循环的 token 预算；0 表示不限。"""
+        return self._get_int("AGENT_TOKEN_BUDGET", 0)
+
+    @property
     def DATA_DIR(self) -> Path:
         return Path(self._get("DATA_DIR", str(_PROJECT_ROOT / "data")))
 

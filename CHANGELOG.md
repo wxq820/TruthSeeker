@@ -271,6 +271,11 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段C/C4: 终止条件与错误降级 - 三层终止/token预算复用A6/收敛兜底/工具重试降级/验证状态三态
+  - 新增: `backend/core/errors.py` + `tests/test_agent_loop_robustness.py`(14用例覆盖测试矩阵6场景)
+  - 更新: `agent_loop.py` 追加 token 预算终止(check_budget)/兜底提示/重试/截断4000字符/verification_status
+  - 更新: `tasks.py` 发言带 verification_status,工具不可用标注;`.env.example`/`config.py` 新增 AGENT_TOKEN_BUDGET
+  - 验证: `pytest -q` 363 passed，`ruff check .` 通过
 - 阶段C/C3: Agent 循环骨架 - 模型→工具→结果→模型,run_debate默认走agent_loop可切换,工具调用落库
   - 新增: `backend/core/agent_loop.py` + `tests/test_agent_loop.py`(9用例) + `tests/test_tool_calls_db.py`(4用例)
   - 更新: `tasks.py` 新增 `_agent_speech()` 与 `USE_AGENT_LOOP` 开关；`stream_helper.py` 支持 tools 参数与流式 tool_calls 累积

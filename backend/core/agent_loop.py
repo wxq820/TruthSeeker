@@ -1,22 +1,41 @@
 """
-Agent 循环骨架（C3）。
+Agent 循环（C3 骨架 + C4 终止/降级）。
 
-实现"模型 → 工具 → 结果 → 模型"的基本循环，与 HTTP/模型厂商细节解耦：
-  - model_caller: async (messages, tools) -> ModelReply
-  - tool_registry: ToolRegistry（C1）
-  - 循环自然收敛：模型不再发起 tool_calls 时返回最终文本
+三层终止条件：
+  1. 自然收敛 — 模型不再发起 tool_calls
+  2. 步数上限 — max_steps
+  3. token 预算 — 直接调用 A6 的 check_budget()
 
-C4 将在此追加步数/预算终止、重试降级、结果截断。
+错误降级链：
+  工具失败 → 重试 1 次（指数退避 0.5s）→ 仍失败 → 注入"工具不可用"提示 → 辩论继续
+
+收敛兜底：
+  模型文本出现"怀疑幻觉/引用可疑"但未调用工具时，注入提示要求查证（只触发一次）。
+
+结果截断：工具返回超 4000 字符截断。
 """
 
+import asyncio
+import json
 import logging
+import re
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
-from core.tool_registry import ToolCallRequest, ToolRegistry
+from core.errors import AgentError
+from core.tokens import check_budget, estimate_messages_tokens
+from core.tool_registry import ToolCallRequest, ToolCallResult, ToolRegistry
 from core.tool_spec import ToolSpec
 
 logger = logging.getLogger("truthseeker.agent_loop")
+
+MAX_TOOL_RESULT_CHARS = 4000
+DEFAULT_RETRY_DELAY = 0.5
+VERIFICATION_HINT = (
+    "[系统提示] 你怀疑这条引用存在问题，但没有调用工具查证。"
+    "请调用工具核实后再给出最终结论。"
+)
+TOOL_UNAVAILABLE_HINT = "[系统提示] 工具不可用，本条引用未能核实。请据此继续回答。"
 
 
 @dataclass
@@ -26,13 +45,13 @@ class ModelReply:
     text: str
     tool_calls: List[Dict[str, Any]] = field(default_factory=list)
     raw: Optional[Dict[str, Any]] = None
+    error: Optional[str] = None  # C4: 模型 API 失败时填写，辩论不中断
 
     @property
     def has_tool_calls(self) -> bool:
         return bool(self.tool_calls)
 
 
-# 模型调用器：接收 messages + tools（OpenAI 格式），返回 ModelReply
 ModelCaller = Callable[[List[Dict[str, Any]], List[Dict[str, Any]]], Awaitable[ModelReply]]
 
 
@@ -45,6 +64,18 @@ class AgentResult:
     tool_call_count: int
     tool_results: List[Any] = field(default_factory=list)
     converged_naturally: bool = True
+    # C4: 终止原因与验证状态
+    termination: str = "natural"  # natural / max_steps / token_budget / model_error
+    verification_status: str = "unverified"  # verified / unverified / unavailable
+    model_error: Optional[str] = None
+    used_tokens: int = 0
+
+
+# C4: 模型文本中"怀疑幻觉但未调用工具"的兜底触发模式
+_SUSPICION_PATTERN = re.compile(
+    r"怀疑|不确定|可能(?:是)?(?:幻觉|编造)|引用.*?(?:可疑|存疑)|未能?核实|需要查证",
+    re.IGNORECASE,
+)
 
 
 async def agent_loop(
@@ -53,18 +84,22 @@ async def agent_loop(
     tool_registry: Optional[ToolRegistry] = None,
     tools: Optional[List[ToolSpec]] = None,
     max_steps: int = 8,
+    token_budget: int = 0,
+    retry_delay: float = DEFAULT_RETRY_DELAY,
 ) -> AgentResult:
-    """运行一个 Agent 循环。
+    """运行一个 Agent 循环（C4 增强版）。
 
     Args:
         messages: 初始消息列表（会被复制，不修改调用方对象）
         model_caller: 模型调用回调
-        tool_registry: 工具注册表；为空时模型发起的 tool_calls 会返回错误提示
-        tools: 传给模型的工具描述；为空时从 registry.list_specs() 推导
-        max_steps: 最大模型调用次数（防止无限循环）
+        tool_registry: 工具注册表；为空时工具调用返回错误
+        tools: 工具描述；为空时从 registry 推导
+        max_steps: 最大模型调用次数
+        token_budget: token 预算上限（0/负数表示不限）；直接复用 A6 check_budget()
+        retry_delay: 工具失败重试退避秒数
 
     Returns:
-        AgentResult，包含最终文本与工具调用统计
+        AgentResult，含终止原因、验证状态、token 用量
     """
     conversation = list(messages)
     specs = tools if tools is not None else (
@@ -79,20 +114,65 @@ async def agent_loop(
 
     tool_calls_total = 0
     all_tool_results: List[Any] = []
+    hint_injected = False
+    had_tool_error = False
 
     for step in range(1, max_steps + 1):
-        reply = await model_caller(conversation, tool_specs_openai)
+        # 终止条件 3：token 预算（复用 A6）
+        used = estimate_messages_tokens(conversation)
+        if not check_budget(used, token_budget):
+            logger.info("Agent terminated by token budget: %d >= %d", used, token_budget)
+            return _finalize(
+                text=reply_text_safe(conversation, "已达到 token 预算上限，停止进一步查证。"),
+                steps=step - 1,
+                tool_call_count=tool_calls_total,
+                tool_results=all_tool_results,
+                converged_naturally=False,
+                termination="token_budget",
+                had_tool_error=had_tool_error,
+                used_tokens=used,
+            )
+
+        reply = await _safe_model_call(model_caller, conversation, tool_specs_openai)
+
+        # 模型 API 报错：标注错误，辩论不中断
+        if reply.error:
+            return _finalize(
+                text=reply.text or f"[模型调用失败] {reply.error}",
+                steps=step,
+                tool_call_count=tool_calls_total,
+                tool_results=all_tool_results,
+                converged_naturally=False,
+                termination="model_error",
+                had_tool_error=had_tool_error,
+                used_tokens=used,
+                model_error=reply.error,
+            )
 
         if not reply.has_tool_calls:
-            return AgentResult(
+            # 收敛兜底：模型怀疑幻觉但未调用工具 → 注入提示，触发一次工具调用
+            if (
+                not hint_injected
+                and tool_registry.has_any()
+                and _SUSPICION_PATTERN.search(reply.text or "")
+            ):
+                hint_injected = True
+                conversation.append({"role": "assistant", "content": reply.text})
+                conversation.append({"role": "user", "content": VERIFICATION_HINT})
+                continue  # 兜底提示占一步；步数上限仍生效
+
+            return _finalize(
                 text=reply.text,
                 steps=step,
                 tool_call_count=tool_calls_total,
                 tool_results=all_tool_results,
                 converged_naturally=True,
+                termination="natural",
+                had_tool_error=had_tool_error,
+                used_tokens=used,
             )
 
-        # 把 assistant 的工具调用消息追加进对话
+        # assistant tool_calls 消息
         assistant_msg: Dict[str, Any] = {
             "role": "assistant",
             "content": reply.text or None,
@@ -110,7 +190,6 @@ async def agent_loop(
         }
         conversation.append(assistant_msg)
 
-        # 并发执行工具（ToolRegistry.call_many 已内置 Semaphore 与失败降级）
         requests = [
             ToolCallRequest(
                 tool_name=_tool_name(call),
@@ -119,17 +198,27 @@ async def agent_loop(
             )
             for idx, call in enumerate(reply.tool_calls)
         ]
-        results = await tool_registry.call_many(requests)
+        results = await asyncio.gather(
+            *(_call_with_retry(tool_registry, req, retry_delay) for req in requests)
+        )
         tool_calls_total += len(results)
         all_tool_results.extend(results)
 
-        # 把工具结果追加进对话（OpenAI tool message 格式）
+        # C4: 注入"工具不可用"提示（只在第一次失败时）
+        failed = [r for r in results if not r.success]
+        if failed and not any(
+            m.get("role") == "user" and TOOL_UNAVAILABLE_HINT in str(m.get("content", ""))
+            for m in conversation
+        ):
+            conversation.append({"role": "user", "content": TOOL_UNAVAILABLE_HINT})
+        if failed:
+            had_tool_error = True
+
         for result in results:
             content = result.result if result.success else f"[工具错误] {result.error}"
             if not isinstance(content, str):
-                import json
-
                 content = json.dumps(content, ensure_ascii=False, default=str)
+            content = truncate_tool_result(content)
             conversation.append(
                 {
                     "role": "tool",
@@ -138,19 +227,107 @@ async def agent_loop(
                 }
             )
 
-    # 步数耗尽：用最后一次文本收敛（C4 会加入更强的预算终止与提示注入）
-    final_text = reply.text if reply.text else "[Agent 达到最大步数，未产生最终结论]"
-    return AgentResult(
-        text=final_text,
+    # 步数耗尽
+    used = estimate_messages_tokens(conversation)
+    return _finalize(
+        text=reply_text_safe(conversation, "[Agent 达到最大步数，未产生最终结论]"),
         steps=max_steps,
         tool_call_count=tool_calls_total,
         tool_results=all_tool_results,
         converged_naturally=False,
+        termination="max_steps",
+        had_tool_error=had_tool_error,
+        used_tokens=used,
     )
 
 
+async def _safe_model_call(
+    caller: ModelCaller,
+    messages: List[Dict[str, Any]],
+    tools: List[Dict[str, Any]],
+) -> ModelReply:
+    """模型调用异常转成 ModelReply.error，辩论不中断。"""
+    try:
+        return await caller(messages, tools)
+    except AgentError as exc:
+        return ModelReply(text="", error=exc.message)
+    except Exception as exc:  # noqa: BLE001 - 模型失败需降级
+        logger.warning("Model call failed: %s", exc)
+        return ModelReply(text="", error=str(exc)[:200])
+
+
+async def _call_with_retry(
+    registry: ToolRegistry,
+    request: ToolCallRequest,
+    retry_delay: float,
+) -> ToolCallResult:
+    """工具失败重试 1 次（指数退避 retry_delay），仍失败返回结果.error。"""
+    result = await registry.call(request)
+    if result.success:
+        return result
+    logger.info("Tool %s failed (%s), retrying once", request.tool_name, result.error)
+    await asyncio.sleep(retry_delay)
+    retried = await registry.call(request)
+    if retried.success:
+        return retried
+    return ToolCallResult(
+        call_id=request.call_id,
+        tool_name=request.tool_name,
+        error=f"retried once: {retried.error}",
+    )
+
+
+def truncate_tool_result(text: str, limit: int = MAX_TOOL_RESULT_CHARS) -> str:
+    """工具返回超长截断，标注截断事实避免模型误以为内容完整。"""
+    if len(text) <= limit:
+        return text
+    return text[:limit] + f"\n[工具返回已截断：原长 {len(text)} 字符，上限 {limit}]"
+
+
+def _finalize(
+    *,
+    text: str,
+    steps: int,
+    tool_call_count: int,
+    tool_results: List[Any],
+    converged_naturally: bool,
+    termination: str,
+    had_tool_error: bool,
+    used_tokens: int,
+    model_error: Optional[str] = None,
+) -> AgentResult:
+    """统一构造最终结果，计算 verification_status。"""
+    if termination == "model_error":
+        status = "unavailable"
+    elif had_tool_error:
+        status = "unavailable"
+    elif tool_call_count > 0:
+        status = "verified"
+    else:
+        status = "unverified"
+    return AgentResult(
+        text=text,
+        steps=steps,
+        tool_call_count=tool_call_count,
+        tool_results=tool_results,
+        converged_naturally=converged_naturally,
+        termination=termination,
+        verification_status=status,
+        model_error=model_error,
+        used_tokens=used_tokens,
+    )
+
+
+def reply_text_safe(conversation: List[Dict[str, Any]], fallback: str) -> str:
+    """从对话中取最后一条 assistant 文本，作为强制终止时的最终发言。"""
+    for msg in reversed(conversation):
+        if msg.get("role") == "assistant" and isinstance(msg.get("content"), str):
+            if msg["content"] and not msg.get("tool_calls"):
+                return msg["content"]
+    return fallback
+
+
 def _tool_name(call: Dict[str, Any]) -> str:
-    """兼容 OpenAI function 结构与 Anthropic name 结构。"""
     function = call.get("function")
     if isinstance(function, dict) and function.get("name"):
         return function["name"]
@@ -158,14 +335,9 @@ def _tool_name(call: Dict[str, Any]) -> str:
 
 
 def _tool_arguments(call: Dict[str, Any]) -> Dict[str, Any]:
-    """兼容 JSON 字符串（OpenAI）与 dict（Anthropic/测试）。"""
     function = call.get("function")
     raw = function.get("arguments") if isinstance(function, dict) else call.get("input")
-    if raw is None and isinstance(function, dict):
-        raw = function.get("arguments")
     if isinstance(raw, str):
-        import json
-
         try:
             parsed = json.loads(raw)
             return parsed if isinstance(parsed, dict) else {}

@@ -892,7 +892,7 @@ pytest -q tests/test_debate_schedule.py   # 回归：原有调度逻辑不受影
 
 ---
 
-### C4 · 终止条件与错误降级
+### C4 · 终止条件与错误降级 ✅ 已完成 (2026-12-15)
 
 **目标**：让循环在异常情况下**不崩、不卡、不假装成功**。这是"agent vs 脚本"最能体现工程素养的地方。
 
@@ -933,14 +933,22 @@ pytest -q tests/test_agent_loop_robustness.py
 | 模型 API 报错 | 发言标注错误，辩论不中断 |
 
 **完成标准**
-- [ ] 三层终止条件全部实现且有测试
-- [ ] **token 预算终止条件真实调用 A6 的 `check_budget()`**（不是自己另算一套），并有测试断言超预算时收敛
-- [ ] 收敛兜底可触发（测试断言第 2 次模型调用收到了兜底提示）
-- [ ] 工具失败重试 + 降级，辩论不中断
-- [ ] 工具返回截断生效
-- [ ] 每条发言带 `verification_status` 字段：`verified` / `unverified` / `unavailable`
+- [x] 三层终止条件全部实现且有测试
+- [x] **token 预算终止条件真实调用 A6 的 `check_budget()`**（不是自己另算一套），并有测试断言超预算时收敛
+- [x] 收敛兜底可触发（测试断言第 2 次模型调用收到了兜底提示）
+- [x] 工具失败重试 + 降级，辩论不中断
+- [x] 工具返回截断生效
+- [x] 每条发言带 `verification_status` 字段：`verified` / `unverified` / `unavailable`
 
 **依赖**：token 预算这一层依赖 **A6**（`backend/core/tokens.py` 的 `check_budget()` 与 `token_usage` 累计）。A6 在阶段 A 已完成，本节点直接调用即可。
+
+**实施记录 (2026-12-15)**：
+- `backend/core/errors.py`：`AgentError` / `ToolError` / `ToolTimeout` / `ModelError` 错误类型。
+- `backend/core/agent_loop.py`：C4 增强——三层终止（natural / max_steps / token_budget）；token 预算直接调用 A6 `check_budget()`；收敛兜底（模型文本含"怀疑/未能核实"但未调工具时注入提示，只触发一次）；工具失败重试 1 次（退避 0.5s）+ 注入"工具不可用"提示；结果截断 4000 字符；模型异常转 `ModelReply.error`；`AgentResult` 新增 `termination` / `verification_status` / `used_tokens`。
+- `backend/api/routes/tasks.py`：`_agent_speech` 接入 `AGENT_TOKEN_BUDGET`；每条发言的 response_data 与 WebSocket 消息带 `verification_status`；工具不可用时发言追加"该条引用未能核实"标注；`is_error` 识别 `[模型调用失败]`。
+- `config.py` / `.env.example`：新增 `AGENT_TOKEN_BUDGET`（默认 0 不限）。
+- `tests/test_agent_loop_robustness.py`：14 用例覆盖测试矩阵全部 6 场景 + 三态验证状态 + 错误类型层级。
+- 验证：`pytest -q` **363 passed**（C3 旧测试 9 + C4 新测试 14 均绿），`ruff check .` 通过。
 
 ---
 

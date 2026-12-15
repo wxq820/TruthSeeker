@@ -82,6 +82,10 @@ class ToolRegistry:
     def has(self, name: str) -> bool:
         return name in self._tools
 
+    def has_any(self) -> bool:
+        """是否注册了至少一个工具（C4 收敛兜底判断用）。"""
+        return bool(self._tools)
+
     def validate(self, name: str, arguments: Dict[str, Any]) -> None:
         """按工具的 JSON Schema 做基础参数校验。
 
