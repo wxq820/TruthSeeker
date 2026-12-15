@@ -26,6 +26,7 @@ if str(ROOT / "backend") not in sys.path:
 from rag.retriever import Retriever  # noqa: E402
 
 RECALL_TARGET = 0.60
+TIERS = ("pure_vector", "hybrid", "hybrid_rerank")
 
 
 def load_pairs(path: str | Path) -> List[Dict[str, Any]]:
@@ -135,7 +136,40 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--embedder", choices=["mock", "bge"], default="mock")
     parser.add_argument("--store", choices=["local", "chroma"], default="local")
     parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument(
+        "--compare", metavar="BASELINE_JSON",
+        help="D6: 生成三档对比报告；指定 D4 基线文件用于核对（不会覆盖它）",
+    )
     args = parser.parse_args(argv)
+
+    if args.compare:
+        from eval.comparison import build_comparison_report, evaluate_tier
+
+        baseline_path = Path(args.compare)
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8")) if baseline_path.exists() else None
+        pairs_path = Path(args.pairs)
+        pairs = load_pairs(pairs_path)
+        retriever = Retriever(
+            persist_path=args.persist,
+            embedder_kind=args.embedder,
+            store_kind=args.store,
+        )
+        retriever.ingest_directory(Path(args.docs))
+        tiers = {
+            tier: evaluate_tier(retriever, pairs, tier=tier, top_k=args.top_k)
+            for tier in TIERS
+        }
+        report = build_comparison_report(tiers, pairs_path=pairs_path, baseline=baseline)
+        output = Path(args.output)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        for tier, r in tiers.items():
+            print(f"{tier}: recall@{args.top_k} = {r['recall_at_5']:.2%} "
+                  f"({r['hits']}/{r['total']}), 拒答率 {r['refusal_rate']:.2%}")
+        print(f"三档对比报告 -> {output}")
+        return 0
 
     pairs_path = Path(args.pairs)
     pairs = load_pairs(pairs_path)

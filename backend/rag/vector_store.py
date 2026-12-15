@@ -125,6 +125,10 @@ class LocalVectorStore:
     def count(self) -> int:
         return len(self._records)
 
+    def all_chunks(self) -> List[Chunk]:
+        """D6: 返回全部已入库块（供 BM25 混合检索使用，不暴露向量）。"""
+        return [item["chunk"] for item in self._records.values()]
+
     def clear(self) -> None:
         self._records = {}
         self._save()
