@@ -1116,7 +1116,7 @@ curl http://localhost:8000/api/tasks/<task_id>/trace
 
 ---
 
-### C8 · 前端工具调用轨迹可视化
+### C8 · 前端工具调用轨迹可视化 ✅ 已完成 (2026-12-15)
 
 **目标**：前端能看到"查了什么、返回了什么"。这是让面试官**看得见** agent 能力的唯一途径。
 
@@ -1152,12 +1152,21 @@ cd frontend && npm run lint && npm run build
 ```
 
 **完成标准**
-- [ ] WebSocket 推送 `tool_call` 三种状态（running/success/error）
-- [ ] 前端面板展示工具名、参数、状态、耗时、结果预览
-- [ ] 多个工具调用时按顺序正确显示
-- [ ] 工具输出流式到达时，工具面板与文本气泡的渲染顺序不乱
-- [ ] `npm run lint` 零告警，`npm run build` 成功
-- [ ] 前端有对应类型定义，无 `any` 滥用
+- [x] WebSocket 推送 `tool_call` 三种状态（running/success/error）
+- [x] 前端面板展示工具名、参数、状态、耗时、结果预览
+- [x] 多个工具调用时按顺序正确显示
+- [x] 工具输出流式到达时，工具面板与文本气泡的渲染顺序不乱
+- [x] `npm run lint` 零告警，`npm run build` 成功
+- [x] 前端有对应类型定义，无 `any` 滥用
+
+**实现记录（2026-12-15）**
+- `backend/core/agent_loop.py`：新增 `tool_event_callback`（同步回调），工具调度前推 `running`、结果返回后推 `success/error`；并发批次按请求顺序回填。
+- `backend/api/routes/tasks.py`：`_agent_speech` 注入 `tool_event_sink`，通过 WebSocket 广播 `{"type": "tool_call", ...}`，与 C7 `trace` 消息并行（三态专供面板，trace 供回放）。
+- `frontend/src/types/index.ts`：`ToolCallRecord`/`ToolCallStatus`、`ChatMessage.tool_calls`、`WsMessageType` 追加 `'tool_call'`。
+- `frontend/src/store/appStore.ts`：`toolCalls` 全局列表 + `upsertToolCall()`（按 `tool_call_id` 去重并绑定到最近一条 AI 消息）。
+- `frontend/src/components/chat/ToolCallPanel.tsx`：折叠面板，展示工具名/参数/三态徽章/耗时/结果预览；`ChatBubble` 在气泡下方渲染。
+- `frontend/src/lib/websocket.ts`：`onToolCall()` 订阅；`BottomInput` 注册订阅并在任务开始时清空旧记录。
+- 验证：`tests/test_tool_call_events.py` 3 用例；后端全量 410 passed、`ruff check` 通过；前端 `npm run lint` / `npm run build` 通过。
 
 ---
 

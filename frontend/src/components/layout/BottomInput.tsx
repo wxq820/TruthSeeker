@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { Send, Plus } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
 import { taskApi, conversationApi } from '../../lib/api';
-import { debateWs, onModelResponse, onStateChange, onStreaming, onToolPermissionRequest } from '../../lib/websocket';
+import { debateWs, onModelResponse, onStateChange, onStreaming, onToolPermissionRequest, onToolCall } from '../../lib/websocket';
 import type { AppState } from '../../types';
 
 export function BottomInput() {
@@ -43,6 +43,7 @@ export function BottomInput() {
     responseUnsub: null as (() => void) | null,
     roundUnsub: null as (() => void) | null,
     permissionUnsub: null as (() => void) | null,
+    toolCallUnsub: null as (() => void) | null,
   }), []);
 
   const enabledModels = modelQueue.filter((m) => m.enable);
@@ -55,6 +56,7 @@ export function BottomInput() {
       if (cleanupRef.responseUnsub) cleanupRef.responseUnsub();
       if (cleanupRef.roundUnsub) cleanupRef.roundUnsub();
       if (cleanupRef.permissionUnsub) cleanupRef.permissionUnsub();
+      if (cleanupRef.toolCallUnsub) cleanupRef.toolCallUnsub();
       debateWs.disconnect();
     };
   }, [cleanupRef]);
@@ -68,6 +70,7 @@ export function BottomInput() {
     if (cleanupRef.responseUnsub) cleanupRef.responseUnsub();
     if (cleanupRef.roundUnsub) cleanupRef.roundUnsub();
     if (cleanupRef.permissionUnsub) cleanupRef.permissionUnsub();
+    if (cleanupRef.toolCallUnsub) cleanupRef.toolCallUnsub();
 
     const text = input.trim();
     setInput('');
@@ -206,6 +209,12 @@ export function BottomInput() {
 
       cleanupRef.permissionUnsub = onToolPermissionRequest((request) => {
         useAppStore.getState().setToolPermissionRequest(request);
+      });
+
+      // C8: 工具调用三态 → store（绑定到当前 AI 消息）
+      useAppStore.getState().clearToolCalls();
+      cleanupRef.toolCallUnsub = onToolCall((record) => {
+        useAppStore.getState().upsertToolCall(record);
       });
 
       // 连接 WebSocket

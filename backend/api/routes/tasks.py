@@ -836,6 +836,14 @@ async def _agent_speech(task_id: str, model_info: dict, messages: list) -> str:
         sinks=[trace_sink],
     )
 
+    # C8: 工具三态推送（running → success/error）到前端折叠面板
+    def tool_event_sink(event: dict) -> None:
+        asyncio.create_task(
+            manager.send_message(
+                task_id, {"type": "tool_call", "task_id": task_id, **event}
+            )
+        )
+
     async def caller(loop_messages: list, openai_tools: list) -> ModelReply:
         set_last_tool_calls([])
         # 兼容旧版 _stream_model mock（部分测试/调用方签名无 tools 参数）：
@@ -858,6 +866,7 @@ async def _agent_speech(task_id: str, model_info: dict, messages: list) -> str:
         permission_callback=make_permission_callback(task_id),
         state_callback=make_state_callback(task_id),
         trace_recorder=recorder,
+        tool_event_callback=tool_event_sink,
     )
     # C4: 记录终止原因与验证状态
     logger.info(

@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm';
 import { useAppStore } from '../../store/appStore';
 import { getVendorLogo } from '../../lib/vendorLogos';
 import { Bot } from 'lucide-react';
+import { ToolCallPanel } from './ToolCallPanel';
 
 interface ChatBubbleProps {
   message: ChatMessage;
@@ -59,6 +60,10 @@ export function ChatBubble({ message }: ChatBubbleProps) {
           <p className="text-xs text-gray-400 mb-1 leading-tight">{senderName}</p>
         )}
         {content}
+        {/* C8: 该次发言期间的工具调用轨迹 */}
+        {message.tool_calls && message.tool_calls.length > 0 && (
+          <ToolCallPanel calls={message.tool_calls} />
+        )}
       </div>
     </div>
   );

@@ -271,6 +271,12 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段C/C8: 前端工具调用轨迹可视化 - WebSocket 三态推送/折叠面板/多调用顺序/流式渲染顺序
+  - 新增: `tests/test_tool_call_events.py` 3用例（成功三态/失败三态/并发保序）
+  - 新增: `frontend/src/components/chat/ToolCallPanel.tsx`（折叠面板：工具名/参数/状态/耗时/结果预览）
+  - 新增: 后端 `agent_loop` `tool_event_callback` + WebSocket `tool_call` 消息（running→success/error）
+  - 新增: 前端 `ToolCallRecord`/`onToolCall()`/`upsertToolCall()`；工具记录绑定到最近 AI 消息气泡
+  - 验证: 后端全量 `pytest -q` 410 passed，`ruff check .` 通过；前端 `npm run lint` / `npm run build` 通过
 - 阶段C/C7: 决策轨迹记录（trace） - 四阶段全记录/耗时与token/失败原因/落库/实时推送/离线回放
   - 新增: `backend/core/trace.py`（`TraceEvent`/`TraceRecorder`/`replay_trace`）+ `docs/TRACE.md`
   - 新增: `tests/test_trace.py` 11用例（结构/耗时/token/失败状态/DB落库/回放/agent_loop集成/API端点）

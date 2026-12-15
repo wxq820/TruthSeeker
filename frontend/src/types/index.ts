@@ -27,6 +27,8 @@ export interface ChatMessage {
   timestamp: string;
   tokens_used?: number;
   is_streaming?: boolean;
+  /** C8: 该条发言期间发生的工具调用（折叠面板展示） */
+  tool_calls?: ToolCallRecord[];
 }
 
 export interface Model {
@@ -78,6 +80,7 @@ export type WsMessageType =
   | 'tool_permission_request'
   | 'tool_permission_resolved'
   | 'trace'
+  | 'tool_call'
   | 'user_intervention'
   | 'progress'
   | 'error'
@@ -92,6 +95,19 @@ export interface ToolPermissionRequestData {
   call_id?: string;
   step?: number;
   task_id?: string;
+}
+
+export type ToolCallStatus = 'running' | 'success' | 'error';
+
+/** C8: 一次工具调用的可视化记录（与后端 tool_call WS 消息同构）。 */
+export interface ToolCallRecord {
+  tool_call_id: string;
+  tool_name: string;
+  arguments: Record<string, unknown>;
+  status: ToolCallStatus;
+  result_preview: string;
+  elapsed_ms: number;
+  step?: number;
 }
 
 export interface TraceEventData {

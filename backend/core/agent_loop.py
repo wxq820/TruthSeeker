@@ -54,6 +54,8 @@ class PermissionRequest:
 PermissionCallback = Callable[[PermissionRequest], Awaitable[bool]]
 # C6: 状态通知回调 —— 通知上层进入/退出 WAITING_TOOL_PERMISSION
 StateCallback = Callable[[str, Dict[str, Any]], Awaitable[None]]
+# C8: 工具调用三态推送回调（running/success/error），同步；上层内部 create_task 发 WS
+ToolEventCallback = Callable[[Dict[str, Any]], None]
 
 MAX_TOOL_RESULT_CHARS = 4000
 DEFAULT_RETRY_DELAY = 0.5
@@ -116,6 +118,7 @@ async def agent_loop(
     permission_callback: Optional[PermissionCallback] = None,
     state_callback: Optional[StateCallback] = None,
     trace_recorder: Optional[TraceRecorder] = None,
+    tool_event_callback: Optional[ToolEventCallback] = None,
 ) -> AgentResult:
     """运行一个 Agent 循环（C4 增强版）。
 
@@ -131,6 +134,7 @@ async def agent_loop(
         permission_callback: C6 mutating 工具的用户确认回调；未提供时拒绝所有 mutating
         state_callback: C6 状态通知（进入/退出 WAITING_TOOL_PERMISSION）
         trace_recorder: C7 决策轨迹记录器；每层关键步骤写入
+        tool_event_callback: C8 工具三态推送（running/success/error）
 
     Returns:
         AgentResult，含终止原因、验证状态、token 用量
@@ -290,32 +294,61 @@ async def agent_loop(
             async with semaphore:
                 return await _call_with_retry(tool_registry, req, retry_delay)
 
+        # C7/C8: 工具调用开始 —— 记录 trace + 推送 running 三态
+        if trace_recorder:
+            for req in requests:
+                trace_recorder.add_tool_call(
+                    step=step,
+                    tool_name=req.tool_name,
+                    tool_args=req.arguments,
+                )
+        if tool_event_callback:
+            for req in requests:
+                tool_event_callback({
+                    "tool_call_id": req.call_id or "",
+                    "tool_name": req.tool_name,
+                    "arguments": req.arguments,
+                    "status": "running",
+                    "result_preview": "",
+                    "elapsed_ms": 0,
+                    "step": step,
+                })
+
         tool_start = time.monotonic()
         results = await asyncio.gather(*(_bounded_call(req) for req in requests))
         tool_elapsed_ms = int((time.monotonic() - tool_start) * 1000)
         tool_calls_total += len(results)
         all_tool_results.extend(results)
 
-        # C7: 每个工具的调用与结果写入 trace（含耗时、状态、失败原因）
-        if trace_recorder:
+        # C7/C8: 工具结果 —— trace + 推送 success/error 三态
+        if trace_recorder or tool_event_callback:
             for req, result in zip(requests, results):
-                trace_recorder.add_tool_call(
-                    step=step,
-                    tool_name=req.tool_name,
-                    tool_args=req.arguments,
-                    status=STATUS_SUCCESS if result.success else STATUS_ERROR,
-                )
                 status = STATUS_SUCCESS if result.success else (
                     STATUS_TIMEOUT if "timeout" in str(result.error).lower() else STATUS_ERROR
                 )
-                trace_recorder.add_tool_result(
-                    step=step,
-                    tool_name=req.tool_name,
-                    result=result.result,
-                    elapsed_ms=tool_elapsed_ms,  # 同批并发，批次耗时分摊到每个工具
-                    status=status,
-                    error=result.error,
-                )
+                if trace_recorder:
+                    trace_recorder.add_tool_result(
+                        step=step,
+                        tool_name=req.tool_name,
+                        result=result.result,
+                        elapsed_ms=tool_elapsed_ms,  # 并发批次墙钟耗时
+                        status=status,
+                        error=result.error,
+                    )
+                if tool_event_callback:
+                    preview = (
+                        str(result.result)[:200] if result.success
+                        else str(result.error)[:200]
+                    )
+                    tool_event_callback({
+                        "tool_call_id": req.call_id or "",
+                        "tool_name": req.tool_name,
+                        "arguments": req.arguments,
+                        "status": "success" if result.success else "error",
+                        "result_preview": preview,
+                        "elapsed_ms": tool_elapsed_ms,
+                        "step": step,
+                    })
 
         # C4: 注入"工具不可用"提示（只在第一次失败时）
         failed = [r for r in results if not r.success]

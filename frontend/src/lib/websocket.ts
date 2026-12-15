@@ -1,6 +1,6 @@
 // WebSocket client for real-time debate updates
 
-import type { WsMessage, AppState, ToolPermissionRequestData, TraceEventData } from '../types';
+import type { WsMessage, AppState, ToolPermissionRequestData, TraceEventData, ToolCallRecord } from '../types';
 
 type MessageHandler = (message: WsMessage) => void;
 
@@ -170,6 +170,28 @@ export function onStreamEnd(
 }
 
 // C6: 工具权限确认请求
+// C8: 工具调用三态推送（running/success/error）
+export function onToolCall(
+  handler: (record: ToolCallRecord, taskId: string) => void
+): () => void {
+  return debateWs.onMessage((msg) => {
+    if (msg.type === 'tool_call') {
+      handler(
+        {
+          tool_call_id: (msg.tool_call_id as string) || '',
+          tool_name: (msg.tool_name as string) || '',
+          arguments: (msg.arguments as Record<string, unknown>) || {},
+          status: (msg.status as ToolCallRecord['status']) || 'running',
+          result_preview: (msg.result_preview as string) || '',
+          elapsed_ms: (msg.elapsed_ms as number) || 0,
+          step: msg.step as number | undefined,
+        },
+        (msg.task_id as string) || ''
+      );
+    }
+  });
+}
+
 // C7: 实时 trace 事件（C8 面板数据源）
 export function onTrace(
   handler: (event: TraceEventData, taskId: string) => void

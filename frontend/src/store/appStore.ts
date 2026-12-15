@@ -8,6 +8,7 @@ import type {
   TaskStatus,
   CardMode,
   ToolPermissionRequestData,
+  ToolCallRecord,
 } from '../types';
 import { conversationApi } from '../lib/api';
 
@@ -32,6 +33,8 @@ interface AppStore {
   customVendorLogos: Record<string, string>; // vendor -> logoUrl (用户自定义)
   // C6: 当前等待用户确认的工具调用
   toolPermissionRequest: ToolPermissionRequestData | null;
+  // C8: 当前任务的全部工具调用记录（按到达顺序）
+  toolCalls: ToolCallRecord[];
 
   // Streaming State
   streamingContent: string;
@@ -69,6 +72,9 @@ interface AppStore {
   setTaskStatus: (status: TaskStatus | null) => void;
   setAppState: (state: AppState) => void;
   setToolPermissionRequest: (req: ToolPermissionRequestData | null) => void;
+  /** C8: 记录一次工具调用三态更新，并绑定到当前 AI 消息 */
+  upsertToolCall: (record: ToolCallRecord) => void;
+  clearToolCalls: () => void;
   incrementRound: () => void;
 
   // Streaming Actions
@@ -102,6 +108,7 @@ export const useAppStore = create<AppStore>((set) => ({
   taskStatus: null,
   customVendorLogos: {},
   toolPermissionRequest: null,
+  toolCalls: [],
 
   // Streaming State
   streamingContent: '',
@@ -277,7 +284,7 @@ export const useAppStore = create<AppStore>((set) => ({
     ),
   })),
 
-  clearMessages: () => set({ chatMessages: [] }),
+  clearMessages: () => set({ chatMessages: [], toolCalls: [] }),
 
   // Model Actions
   setModelQueue: (models) => set({ modelQueue: models }),
@@ -296,6 +303,33 @@ export const useAppStore = create<AppStore>((set) => ({
   })),
 
   setToolPermissionRequest: (req) => set({ toolPermissionRequest: req }),
+
+  // C8: 按 tool_call_id 去重更新全局列表，并同步到当前 AI 消息
+  upsertToolCall: (record) => set((state) => {
+    const exists = state.toolCalls.some((c) => c.tool_call_id === record.tool_call_id);
+    const toolCalls = exists
+      ? state.toolCalls.map((c) => c.tool_call_id === record.tool_call_id ? { ...c, ...record } : c)
+      : [...state.toolCalls, record];
+
+    // 绑定到最近一条 AI 消息（generating/streaming 优先），保证面板出现在气泡下方
+    const chatMessages = [...state.chatMessages];
+    for (let i = chatMessages.length - 1; i >= 0; i--) {
+      const msg = chatMessages[i];
+      if (msg.type === 'generating' || msg.type === 'streaming' || msg.type === 'response') {
+        const current = msg.tool_calls || [];
+        const idx = current.findIndex((c) => c.tool_call_id === record.tool_call_id);
+        const updated = idx >= 0
+          ? current.map((c) => c.tool_call_id === record.tool_call_id ? { ...c, ...record } : c)
+          : [...current, record];
+        chatMessages[i] = { ...msg, tool_calls: updated };
+        break;
+      }
+    }
+
+    return { toolCalls, chatMessages };
+  }),
+
+  clearToolCalls: () => set({ toolCalls: [] }),
 
   incrementRound: () => set((state) => ({
     taskStatus: state.taskStatus
