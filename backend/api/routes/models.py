@@ -3,13 +3,13 @@
 处理模型的添加、更新、删除、验证等操作
 """
 
-import json
 import logging
 import os
 import uuid
-from pathlib import Path
 from typing import List, Optional
 
+from core.config import settings
+from core.crypto_storage import CryptoStorage
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
@@ -19,34 +19,10 @@ router = APIRouter()
 
 # ============== 数据持久化 ==============
 
-# models.py 路径: TruthSeeker/backend/api/routes/models.py
-# data/ 路径: TruthSeeker/data
-# 相对路径: ../../../data
-_data_dir = Path(__file__).parent.parent.parent.parent / "data"
-DATA_DIR = str(_data_dir)
-MODELS_FILE = str(_data_dir / "models.json")
-
-
-def _ensure_data_dir():
-    os.makedirs(DATA_DIR, exist_ok=True)
-
-
-def _load_models() -> dict[str, dict]:
-    _ensure_data_dir()
-    if os.path.exists(MODELS_FILE):
-        try:
-            with open(MODELS_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except (json.JSONDecodeError, IOError):
-            return {}
-    return {}
-
-
-def _save_models():
-    _ensure_data_dir()
-    with open(MODELS_FILE, "w", encoding="utf-8") as f:
-        json.dump(models_storage, f, ensure_ascii=False, indent=2)
-
+# 配置本身不含明文 key：由 CryptoStorage 加密 api_key 字段后落盘。
+MODELS_FILE = str(settings.MODELS_FILE)
+KEY_FILE = str(settings.ENCRYPTION_KEY_PATH)
+_storage = CryptoStorage()
 
 # ============== Pydantic Models ==============
 
@@ -73,7 +49,7 @@ class ModelUpdate(BaseModel):
 
 
 class ModelResponse(BaseModel):
-    """模型响应"""
+    """模型响应（api_key 永不回显，仅提供指纹用于判断是否已配置）"""
     id: str
     vendor: str
     model_name: str
@@ -81,6 +57,8 @@ class ModelResponse(BaseModel):
     enable: bool
     sort_index: int
     display_name: Optional[str] = None
+    api_key_configured: bool = False
+    api_key_fingerprint: Optional[str] = None
 
 
 class ModelValidateRequest(BaseModel):
@@ -105,7 +83,7 @@ models_storage: dict[str, dict] = {}
 
 def _init_default_models():
     global models_storage
-    models_storage = _load_models()
+    models_storage = _storage.load()
     if not models_storage:
         default_models = [
             {
@@ -174,6 +152,29 @@ def _init_default_models():
         _save_models()
 
 
+def _save_models():
+    """落盘前把 api_key 加密；内存里也只保留密文，明文仅在请求处理期间短暂存在。"""
+    to_save = {}
+    for model_id, record in models_storage.items():
+        item = dict(record)
+        key = item.get("api_key")
+        if key and not str(key).startswith("enc:"):
+            item["api_key"] = _storage.encrypt(str(key))
+        to_save[model_id] = item
+    _storage.save(to_save)
+
+
+def _public_model(record: dict) -> dict:
+    """API 响应视图：永不回传 api_key 明文或密文，只回是否配置与指纹。"""
+    view = dict(record)
+    key = view.pop("api_key", None)
+    plain = _storage.decrypt(key) if key else None
+    env_name = str(view.get("api_key_env", "") or "")
+    view["api_key_configured"] = bool(plain) or bool(env_name and os.environ.get(env_name))
+    view["api_key_fingerprint"] = CryptoStorage.secret_fingerprint(plain) if plain else None
+    return view
+
+
 _init_default_models()
 
 
@@ -182,13 +183,13 @@ _init_default_models()
 @router.get("", response_model=List[ModelResponse])
 async def list_models():
     """获取所有模型（按 sort_index 排序）"""
-    return sorted(models_storage.values(), key=lambda m: (m.get("sort_index") or 0, m.get("id", "")))
+    return [_public_model(m) for m in sorted(models_storage.values(), key=lambda m: (m.get("sort_index") or 0, m.get("id", "")))]
 
 
 @router.get("/enabled", response_model=List[ModelResponse])
 async def list_enabled_models():
     """获取所有启用的模型"""
-    return [m for m in models_storage.values() if m.get("enable", False)]
+    return [_public_model(m) for m in models_storage.values() if m.get("enable", False)]
 
 
 @router.get("/{model_id}", response_model=ModelResponse)
@@ -196,7 +197,7 @@ async def get_model(model_id: str):
     """获取单个模型"""
     if model_id not in models_storage:
         raise HTTPException(status_code=404, detail="Model not found")
-    return models_storage[model_id]
+    return _public_model(models_storage[model_id])
 
 
 @router.post("", response_model=ModelResponse)
@@ -217,7 +218,7 @@ async def create_model(model: ModelCreate):
 
     models_storage[model_id] = model_record
     _save_models()
-    return model_record
+    return _public_model(model_record)
 
 
 @router.put("/{model_id}", response_model=ModelResponse)
@@ -245,7 +246,7 @@ async def update_model(model_id: str, update: ModelUpdate):
         model["display_name"] = update.display_name if update.display_name.strip() else None
 
     _save_models()
-    return model
+    return _public_model(model)
 
 
 @router.delete("/{model_id}")
@@ -286,7 +287,7 @@ async def reorder_models(payload: dict):
         models_storage[mid]["sort_index"] = int(idx)
 
     _save_models()
-    return sorted(models_storage.values(), key=lambda m: (m.get("sort_index") or 0, m.get("id", "")))
+    return [_public_model(m) for m in sorted(models_storage.values(), key=lambda m: (m.get("sort_index") or 0, m.get("id", "")))]
 
 
 def _build_chat_endpoint(vendor: str, base_url: Optional[str]) -> tuple[Optional[str], bool]:

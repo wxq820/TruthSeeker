@@ -8,6 +8,9 @@ import logging
 
 import httpx
 from api.routes.debate_defaults import MAX_TOKENS, TEMPERATURE
+from api.routes.models import _storage as models_storage_crypto
+from core.config import settings
+from core.crypto_storage import resolve_api_key
 
 logger = logging.getLogger("truthseeker.stream")
 
@@ -28,8 +31,10 @@ async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
         model_name = "unknown"
     else:
         model_name = str(model_name)
-    api_key = model_info.get("api_key", "") or ""
+    api_key = resolve_api_key(model_info, models_storage_crypto)
     base_url = model_info.get("base_url", "") or ""
+    if str(model_info.get("vendor", "")).lower() in ("openai",):
+        base_url = base_url or settings.OPENAI_BASE_URL
     logger.debug(f"流式调用: vendor={vendor}, model={model_name}")
     if not api_key:
         error_msg = f"[错误] {model_name} 的 API Key 未设置"

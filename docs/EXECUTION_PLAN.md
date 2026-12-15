@@ -68,7 +68,7 @@ pytest -q --cov=backend --cov=core --cov=db --cov=utils --cov-report=term-missin
   A2 导入路径标准化
   A3 项目包结构化
   A4 领域模型抽离
-  A5 环境配置与密钥治理
+  A5 环境配置与密钥治理        ✅ 已完成 (2026-12-15)
   A6 Token 计量与成本核算        ★ 新增
   A7 Docker 与部署配置            ★ 新增
 
@@ -127,7 +127,7 @@ pytest -q --cov=backend --cov=core --cov=db --cov=utils --cov-report=term-missin
 
 | 阶段 | 节点数 | 预估人日 | 累计人日 | 状态 |
 |---|---|---|---|---|
-| A | 8 | 6 | 6 | A0 ✅ 已完成（2026-11-25，泄漏 key 已作废实测 401），A1 ✅ 已完成 |
+| A | 8 | 6 | 6 | A0 ✅ 已完成（2026-11-25，泄漏 key 已作废实测 401），A1/A2/A3/A4/A5 ✅ 已完成（A5 于 2026-12-15） |
 | B | 4 | 4 | 10 | |
 | C | 8 | 9 | 19 | |
 | D | 6 | 7 | 26 | |
@@ -449,7 +449,7 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 
 ---
 
-### A5 · 环境配置与密钥治理
+### A5 · 环境配置与密钥治理 ✅ 已完成 (2026-12-15)
 
 **目标**：`API Key` 的处理方式让面试官放心，同时解决中转站 key 泄漏风险。
 
@@ -468,27 +468,23 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 - `backend/db/database.py` — 若仍需落库，加密存储或至少不落 git
 - `docs/SECURITY.md` — 数据流向说明：哪些数据会离开本机
 
-**验证命令**
-```bash
-# 密钥泄漏扫描
-grep -rn "sk-[a-f0-9]\{32,\}" --include="*.py" --include="*.ts" --include="*.tsx" --include="*.json" . | grep -v node_modules
-# 预期：无真实 key 命中
-
-# 被跟踪文件里不应有明文 key
-git ls-files | xargs grep -l "sk-[a-f0-9]\{32,\}" 2>/dev/null
-# 预期：无输出
-
-# 环境变量可用性
-python -c "from backend.core.config import settings; print('TAVILY_API_KEY set:', settings.TAVILY_API_KEY is not None)"
-```
+**实际产出（2026-12-15）**
+- `backend/core/config.py` — 统一配置入口：进程环境变量 > `.env` > 默认值；可选依赖 `python-dotenv`
+- `backend/core/crypto_storage.py` — Fernet 加密存储 + `resolve_api_key()`（用户保存的 key 优先，厂商环境变量兜底）
+- `backend/api/routes/models.py` / `tasks.py` / `stream_helper.py` — 落盘加密、调用时动态解析；API 响应只回 `api_key_configured` 与 sha256 指纹
+- `.env.example` — 完整模板（不含真实值，key 留空）
+- `tests/test_config_security.py` — 11 个新用例（配置优先级、加密往返、篡改、调用解析、忽略规则）
+- `docs/SECURITY.md` — 更新数据流向、威胁模型边界、A5 状态
 
 **完成标准**
-- [ ] `.env.example` 列出所有配置项
-- [ ] `TAVILY_API_KEY` 等搜索相关配置项存在且可为空（为空时走 mock）
-- [ ] 模型 api_key 不再明文写入 `data/models.json`（改为环境变量或加密存储）
-- [ ] `docs/SECURITY.md` 写明：内部知识库内容不出本机；**但辩论内容与查询词会发送至外部模型 API**（诚实声明，别写"数据完全不出内网"）
-- [ ] `docs/SECURITY.md` 引用 A0 的轮换记录（日期、旧 key 状态）
-- [ ] 所有 key 从代码/JSON 明文改为从环境变量或用户本地配置读取
+- [x] `.env.example` 列出所有配置项
+- [x] `TAVILY_API_KEY` 等搜索相关配置项存在且可为空（为空时走 mock）
+- [x] 模型 api_key 不再明文写入 `data/models.json`（Fernet 密文落盘，主密钥 `data/.secret.key` 权限 0600）
+- [x] `docs/SECURITY.md` 写明：内部知识库内容不出本机；**但辩论内容与查询词会发送至外部模型 API**
+- [x] `docs/SECURITY.md` 引用 A0 的轮换记录（日期、旧 key 状态）
+- [x] 所有 key 从代码/JSON 明文改为从加密存储或环境变量读取
+
+**验证结果（2026-12-15）**：`pytest -q` 241 passed、`ruff check .` 零告警、前端 `npm run lint` 与 `npm run build` 通过。**诚实边界**：本机 HTTP 传输无 TLS，攻击者拿到本机代码+密钥文件仍可解密——这是本地单机应用的固有限制，已在 `docs/SECURITY.md` 记录。
 
 ---
 

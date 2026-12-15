@@ -48,3 +48,4 @@ placeholder.txt
 # Secrets
 .env
 data/models.json
+data/.secret.key

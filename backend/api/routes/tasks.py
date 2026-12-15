@@ -12,10 +12,12 @@ from typing import List, Optional
 
 # 后台辩论流程依赖
 from api.routes.debate_defaults import MAX_TOKENS, TEMPERATURE
+from api.routes.models import _storage as models_storage_crypto
 from api.routes.models import models_storage
 
 # 从 stream_helper 导入 manager 设置函数
 from api.routes.stream_helper import _stream_model, set_manager
+from core.crypto_storage import resolve_api_key
 
 # 延迟导入核心模块
 from core.prompt_engine import get_prompt_engine
@@ -416,7 +418,7 @@ async def run_debate(task_id: str):
             "id": m["id"],
             "vendor": m.get("vendor", "").lower(),
             "model_name": m.get("model_name", ""),
-            "api_key": m.get("api_key", ""),
+            "api_key": resolve_api_key(m, models_storage_crypto),
             "base_url": m.get("base_url", ""),
             "enable": True,
             "sort_index": m.get("sort_index", 0)
@@ -642,7 +644,7 @@ async def _call_model(model_info: dict, messages: list) -> str:
 
     vendor = model_info.get("vendor", "").lower()
     model_name = model_info.get("model_name", "")
-    api_key = model_info.get("api_key", "")
+    api_key = resolve_api_key(model_info, models_storage_crypto)
     base_url = model_info.get("base_url", "")
 
     if not api_key:

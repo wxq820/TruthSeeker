@@ -91,7 +91,7 @@ export function ModelConfigModal({ model, isOpen, onClose, onSave }: ModelConfig
       setVendor(model.vendor);
       setModelName(model.model_name);
       setDisplayName(model.display_name || '');
-      setApiKey(model.api_key || '');
+      setApiKey('');
       setBaseUrl(model.base_url || '');
       setAvailableModels([]);
       setError('');
@@ -357,13 +357,18 @@ export function ModelConfigModal({ model, isOpen, onClose, onSave }: ModelConfig
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-2">
               API Key
+              {model?.api_key_configured && (
+                <span className="ml-2 text-xs text-accent-green">
+                  已配置{model.api_key_fingerprint ? ` (${model.api_key_fingerprint})` : ''}，留空不修改
+                </span>
+              )}
             </label>
             <div className="relative">
               <input
                 type={showApiKey ? "text" : "password"}
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder="输入 API Key（可选）"
+                placeholder="输入 API Key（保存后加密落盘，仅显示指纹；留空表示不修改）"
                 className="w-full px-3 py-2 pr-10 bg-dark-300 border border-dark-500 rounded-lg text-gray-200 placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               />
               <button

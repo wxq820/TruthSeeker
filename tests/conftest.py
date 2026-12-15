@@ -33,8 +33,15 @@ def models_env(tmp_db, tmp_path, monkeypatch):
     避免测试把真实模型配置写回 data/models.json。
     """
     import api.routes.models as models_mod
+    import api.routes.stream_helper as stream_mod
+    import api.routes.tasks as tasks_mod
+    from core.crypto_storage import CryptoStorage
 
     monkeypatch.setattr(models_mod, "MODELS_FILE", str(tmp_path / "models.json"))
+    secure = CryptoStorage(tmp_path / "models.json", tmp_path / ".secret.key")
+    monkeypatch.setattr(models_mod, "_storage", secure)
+    monkeypatch.setattr(stream_mod, "models_storage_crypto", secure)
+    monkeypatch.setattr(tasks_mod, "models_storage_crypto", secure)
     models_mod.models_storage.clear()
     yield models_mod.models_storage
     models_mod.models_storage.clear()

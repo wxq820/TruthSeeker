@@ -77,9 +77,9 @@ def test_create_model(client):
 
 
 def test_create_model_persists_to_file(client, tmp_path):
-    """创建后应写盘，重启不丢"""
+    """创建后应写盘，重启不丢；key 必须加密落盘。"""
     client.post("/api/models", json={
-        "vendor": "openai", "model_name": "gpt-4o", "api_key": "k", "sort_index": 1,
+        "vendor": "openai", "model_name": "gpt-4o", "api_key": "sk-secret-value", "sort_index": 1,
     })
     models_file = tmp_path / "models.json"
     assert models_file.exists()
@@ -87,6 +87,20 @@ def test_create_model_persists_to_file(client, tmp_path):
     import json
     saved = json.loads(models_file.read_text(encoding="utf-8"))
     assert len(saved) == 1
+    assert "sk-secret-value" not in models_file.read_text(encoding="utf-8")
+    assert list(saved.values())[0]["api_key"].startswith("enc:")
+
+
+def test_response_never_leaks_api_key(client):
+    """GET/POST/PUT 响应不得回显 key 明文或密文，只给指纹。"""
+    created = client.post("/api/models", json={
+        "vendor": "openai", "model_name": "gpt-4o", "api_key": "sk-secret-value",
+    }).json()
+    assert "api_key" not in created
+    assert created["api_key_configured"] is True
+    assert created["api_key_fingerprint"].startswith("sha256:")
+    assert client.get("/api/models").json()[0]["api_key_configured"] is True
+    assert "api_key" not in client.get("/api/models").json()[0]
 
 
 def test_update_model_partial_fields(client, model_factory):

@@ -35,6 +35,9 @@ export interface Model {
   model_name: string;
   display_name?: string;
   api_key?: string;
+  // 服务端永不返回 key 明文；只返回配置状态与非敏感指纹
+  api_key_configured?: boolean;
+  api_key_fingerprint?: string;
   base_url?: string;
   enable: boolean;
   sort_index: number;

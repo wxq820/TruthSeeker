@@ -3,8 +3,8 @@
 > 本文档是 TruthSeeker 的密钥治理与数据流向说明，是 **阶段 A / 节点 A0（密钥轮换）** 的核心产出。
 > 文档中的每条结论都可复现验证，验证命令写在 §6。
 
-**最后更新**：2026-11-25
-**适用范围**：当前代码状态（阶段 A1 完成后，A2~A7 未开始）
+**最后更新**：2026-12-15
+**适用范围**：阶段 A5 完成后（A6~A7 未开始）
 
 ---
 
@@ -12,7 +12,7 @@
 
 **已发生的密钥泄漏已处置完毕**：两个泄漏到 GitHub 远端历史的 key 均已在中转站后台作废，实测调用返回 `HTTP 401`；当前工作区与 git 追踪的文件中不存在任何明文密钥。
 
-**但代码层的密钥治理尚未完成**——模型 key 目前仍以明文写入 `data/models.json`（该文件未被 git 追踪）。这一项由 **节点 A5「环境配置与密钥治理」** 负责，本文档在 §5 明确标注为遗留项。
+**但代码层的密钥治理已完成（A5，2026-12-15）**：前端保存的 key 加密写入 `data/models.json`，环境变量可兜底，API 不回显 key。详见 §3。
 
 ---
 
@@ -71,38 +71,38 @@ for c in $(git rev-list --all); do git grep -h -o -E 'sk-[a-f0-9]{32,}' $c 2>/de
 
 | 密钥 | 存放位置 | 是否明文 | 是否被 git 追踪 | 状态 |
 |---|---|---|---|---|
-| 各厂商模型 key | `data/models.json` | **是** | **否**（`.gitignore` 已排除） | ⚠️ 遗留项，**A5 处理** |
-| 各厂商模型 key | 前端设置页 → `POST /api/models` | 传输中明文（本地 HTTP） | 否 | 同上 |
+| 各厂商模型 key | `data/models.json` | **否（Fernet 密文）** | **否**（`.gitignore` 已排除） | ✅ A5 已治理 |
+| 各厂商模型 key（可选兜底） | 前端设置页 → `POST /api/models` | 传输中明文（本地 HTTP） | 否 | 保存时加密落盘；无 TLS 是本机应用边界 |
 | `.env`（模板） | `.env.example` | 仅占位符 | 是 | ✅ 安全 |
 | `.env`（实际） | `.env` | 是 | 否（`.gitignore` 已排除） | ✅ 安全 |
 
 ### 3.2 `.gitignore` 的关键规则
 
 ```gitignore
-# Secrets
 .env
 data/models.json
 ```
 
 `git check-ignore -v .env` 与 `git check-ignore -v data/models.json` 均可验证命中。
 
-### 3.3 已生效的防护
+### 3.3 A5 已生效的防护
 
 | 防护 | 说明 |
 |---|---|
-| `.gitignore` 排除 | `.env`、`data/models.json` |
-| 默认值不含密钥 | `backend/api/routes/models.py` 的 `_init_default_models()` 里所有 `api_key` 均为 `None` |
-| API 响应不回显 key | `ModelResponse` Pydantic 模型**不含 `api_key` 字段**，`GET /api/models` 不会把 key 返回给前端 |
-| 密钥不写日志 | `backend/api/routes/models.py` 的 `logger.info` 只记录 `vendor` / `base_url`，不记录 `api_key` |
+| `backend/core/config.py` 统一配置入口 | 环境变量 > `.env` > 默认值；代码/JSON 不含真实 key |
+| `backend/core/crypto_storage.py` 加密落盘 | 用户在前端保存的 key 用 Fernet 加密后写入 `data/models.json`（`enc:` 前缀），主密钥在 `data/.secret.key`（权限 0600） |
+| API 响应不回显 key | `ModelResponse` 不含 `api_key`，只返回 `api_key_configured` 与 `sha256` 指纹 |
+| 调用时动态解析 | `_call_model` / `_stream_model` 优先读加密保存的 key，其次按厂商读环境变量；自定义中转站可指定 `api_key_env` |
+| 密钥不写日志 | 所有日志只记录 vendor / base_url / 模型名 |
 
-> 第 3 条值得单独说明：`ModelResponse` 刻意排除了 `api_key`，所以即使前端拿到了模型列表，也拿不到明文 key。**但** `create_model` / `update_model` 的**请求体**里 key 是明文传输的——这是本地单机应用的前提，A5 会把这条路径收敛到环境变量优先。
+### 3.4 A5 已解决的遗留项（2026-12-15）
 
-### 3.4 遗留项（A5 的工作，本文档只登记不解决）
+- [x] 模型 `api_key` 不再明文落盘——Fernet 加密后写入 `data/models.json`
+- [x] 统一配置入口 `backend/core/config.py`（env > `.env` > 默认值）
+- [x] `.env` 加载机制（`python-dotenv`，缺失时优雅降级为只读进程环境变量）
+- [ ] 前端提交 key 无 TLS——本机单机应用的固有边界，部署文档如实说明（A7）
 
-- [ ] 模型 `api_key` 仍明文落盘在 `data/models.json`
-- [ ] 缺少统一的配置入口（`backend/core/config.py`），各处硬编码路径
-- [ ] 缺少 `.env` 的加载机制（当前代码**完全不读** `os.environ` / `.env`）
-- [ ] 前端提交 key 时无传输层保护（本地 HTTP，非 TLS）
+**威胁模型边界**：加密保护的是"配置文件被拷走 / 误提交 git / 磁盘 grep"场景；若攻击者已控制本机并同时拿到 `data/.secret.key`，则无法防护——这不是本地单机应用能承诺的。
 
 ---
 
@@ -118,7 +118,7 @@ data/models.json
 │    ▼                                                  │
 │  FastAPI 后端 (localhost:8000)                       │
 │    │                                                 │
-│    ├─► data/models.json   模型配置(含明文 key) ⚠️    │
+│    ├─► data/models.json   模型配置(api_key 加密) ✅
 │    │                                                 │
 │    ├─► db/history.db      SQLite：任务、发言、对话    │
 │    │                                                 │
@@ -147,7 +147,7 @@ data/models.json
 | 数据 | 是否出本机 | 说明 |
 |---|---|---|
 | `db/history.db`（任务/发言/对话记录） | ❌ **不出** | 仅本地 SQLite 文件 |
-| `data/models.json`（模型配置） | ❌ **不出** | 仅本地文件 |
+| `data/models.json`（模型配置） | ❌ **不出** | 仅本地文件，key 为密文 |
 | 内部知识库文档内容（阶段 D） | ❌ **不出** | 摄入与向量索引均在本机 |
 | 向量索引（阶段 D） | ❌ **不出** | `data/chroma/`，本地文件系统 |
 | **辩题内容** | ✅ **会出** | 发给外部模型 API |
@@ -174,7 +174,7 @@ data/models.json
 
 1. 登录中转站后台 → **作废（revoke）** 旧 key
 2. 生成新 key
-3. **只写进本地 `.env`**（或 `data/models.json`，当前实现）或前端设置页——不写进任何被 git 追踪的文件
+3. **只写进本地 `.env`**（可选兜底）或前端设置页——前端保存的 key 由 A5 加密写入 `data/models.json`，不写进任何被 git 追踪的文件
 4. 验证旧 key 确实失效（返回 401）
 
 ### 5.2 验证旧 key 失效
@@ -248,7 +248,7 @@ for c in $(git rev-list --all); do git grep -h -o -E 'sk-[a-f0-9]{32,}' $c 2>/de
 | 节点 | 职责 | 状态 |
 |---|---|---|
 | **A0** | 密钥轮换（作废泄漏 key）+ 本文档 | ✅ 已完成 |
-| A5 | 代码层密钥治理：`backend/core/config.py`、key 不再明文落盘、`.env` 加载 | ⬜ 待办 |
+| A5 | 代码层密钥治理：`backend/core/config.py`、加密存储、key 不落明文 | ✅ 已完成（2026-12-15） |
 | A7 | Docker 部署：key 通过环境变量注入，不写进镜像 | ⬜ 待办 |
 | C6 | 工具安全：权限分级、参数白名单、审计日志 | ⬜ 待办 |
 
