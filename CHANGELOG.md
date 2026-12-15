@@ -271,6 +271,11 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段C/C2: 搜索工具实现（可插拔） - mock/wikipedia/tavily 三后端 / 统一返回结构 / 配置切换 / 真实 Wikipedia 调用记录
+  - 新增: `truthseeker_tools/tools/{search,registry}.py` + `tools/backends/{mock,wikipedia,tavily}.py`
+  - 更新: MCP server 接入 `web_search` 工具；`tests/conftest.py` 加入 server 路径
+  - 新增: `tests/test_search_backend.py` 11 用例；`docs/SEARCH_BACKENDS.md` 真实调用记录
+  - 验证: `pytest -q tests/test_search_backend.py` 11 passed，`ruff check .` 通过
 - 阶段C/C1: MCP 协议边界与工具抽象 - tool_spec 双格式转换 / tool_registry 校验与并发分发 / mcp_client 桥接 / 自研 server 骨架
   - 依赖: `requirements.txt` 锁定 `mcp==0.9.1`（兼容 pydantic 2.5.3）
   - 新增: `backend/core/{tool_spec,tool_registry,mcp_client}.py`

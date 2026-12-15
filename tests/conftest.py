@@ -9,6 +9,9 @@ if str(_root) not in sys.path:
     sys.path.insert(0, str(_root))
 if str(_root / "backend") not in sys.path:
     sys.path.insert(0, str(_root / "backend"))
+_mcp_server_dir = _root / "mcp-servers" / "truthseeker-tools"
+if str(_mcp_server_dir) not in sys.path:
+    sys.path.insert(0, str(_mcp_server_dir))
 
 import db.database as db_mod
 import pytest

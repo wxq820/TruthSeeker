@@ -796,7 +796,7 @@ pytest -q tests/test_tool_spec.py
 
 ---
 
-### C2 · 搜索工具实现（可插拔）
+### C2 · 搜索工具实现（可插拔）✅ 已完成 (2026-12-15)
 
 **目标**：实现第一个真实工具，且**可插拔**——你目前只有模型 API key，没有搜索 API key。
 
@@ -822,12 +822,22 @@ SEARCH_BACKEND=wikipedia pytest -q tests/test_search_backend.py -k wikipedia
 ```
 
 **完成标准**
-- [ ] 三种后端实现完成，配置切换生效
-- [ ] `mock` 后端的返回是固定数据集，CI 可离线跑
-- [ ] `wikipedia` 后端实际调通（记一次真实调用的结果到 `docs/`）
-- [ ] `tavily` 后端代码就绪，缺 key 时报清晰错误而非崩溃
-- [ ] 所有后端统一返回结构：`{title, url, snippet, source_type}`
-- [ ] 超时控制（默认 10s）
+- [x] 三种后端实现完成，配置切换生效
+- [x] `mock` 后端的返回是固定数据集，CI 可离线跑
+- [x] `wikipedia` 后端实际调通（记一次真实调用的结果到 `docs/SEARCH_BACKENDS.md`）
+- [x] `tavily` 后端代码就绪，缺 key 时报清晰错误而非崩溃
+- [x] 所有后端统一返回结构：`{title, url, snippet, source_type}`
+- [x] 超时控制（默认 10s）
+
+**实施记录 (2026-12-15)**：
+- `truthseeker_tools/tools/search.py`：`SearchResult` TypedDict + `SearchError` + 默认超时 10s。
+- `backends/`：`MockBackend`（关键字匹配固定数据集）/ `WikipediaBackend`（opensearch，默认 zh）/ `TavilyBackend`（缺 key 抛清晰错误）。
+- `tools/registry.py`：`SearchRegistry` 按 `SEARCH_BACKEND` 分发；`create_search_registry()` 未指定时读环境变量。
+- `server.py`：新增 `web_search` MCP 工具，接收 query/top_k，返回 JSON 字符串；同步搜索放 `anyio.to_thread` 避免阻塞。
+- `config.py` 已有 `SEARCH_BACKEND` 配置（A5 阶段预留），无需追加。
+- `tests/test_search_backend.py`：11 个用例（mock 2 / wikipedia 3 / tavily 2 / 注册表 4），httpx MockTransport 免真实网络。
+- 真实 Wikipedia 调用记录见 `docs/SEARCH_BACKENDS.md`（查询"模型上下文协议"返回 1 条结果）。
+- 验证：`pytest -q tests/test_search_backend.py` → 11 passed；`ruff check .` 通过。
 
 ---
 
