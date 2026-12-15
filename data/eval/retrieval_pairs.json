@@ -1,0 +1,32 @@
+{
+  "version": "1.1",
+  "_comment": "D4 检索评估集：25 个 query，答案均出自 data/internal-docs/ 的实际条款，但以用户提问口吻改写，避免原句照抄造成的构造偏差。relevant_doc_ids 为应命中的 doc_id（文件名去扩展名）。",
+  "source": "data/internal-docs/*.md",
+  "pairs": [
+    {"id": "r001", "query": "API 里的资源编号用自增 ID 还是 UUID？" , "relevant_doc_ids": ["01-api-design"], "from_doc": "01-api-design", "note": "A1 条款：必须 UUID v4"},
+    {"id": "r002", "query": "接口版本号应该写在 URL 路径里吗？请求头怎么带？", "relevant_doc_ids": ["01-api-design"], "from_doc": "01-api-design", "note": "版本号章节：只在 X-Api-Version"},
+    {"id": "r003", "query": "列表接口分页除了 page 和 size 还能怎么做？", "relevant_doc_ids": ["01-api-design"], "from_doc": "01-api-design", "note": "分页章节：Base64 游标"},
+    {"id": "r004", "query": "POST 请求重复提交会不会重复扣款？有什么机制？", "relevant_doc_ids": ["01-api-design"], "from_doc": "01-api-design", "note": "幂等性条款：Idempotency-Key"},
+    {"id": "r005", "query": "线上数据删错了能恢复吗？允许直接 DELETE 吗？", "relevant_doc_ids": ["02-data-security"], "from_doc": "02-data-security", "note": "A2 条款：禁止物理删除"},
+    {"id": "r006", "query": "用户密码和身份证号在数据库里怎么保存？密钥谁管？", "relevant_doc_ids": ["02-data-security"], "from_doc": "02-data-security", "note": "敏感字段条款"},
+    {"id": "r007", "query": "要把生产数据导出来给同事分析，需要走什么审批？", "relevant_doc_ids": ["02-data-security"], "from_doc": "02-data-security", "note": "数据出域条款"},
+    {"id": "r008", "query": "线上有紧急 bug，半夜能直接发版修吗？", "relevant_doc_ids": ["03-release-process"], "from_doc": "03-release-process", "note": "A3 条款：仅周三窗口"},
+    {"id": "r009", "query": "新版本上线前要不要先放一小部分流量试试？", "relevant_doc_ids": ["03-release-process"], "from_doc": "03-release-process", "note": "灰度策略条款"},
+    {"id": "r010", "query": "提发布单需要写哪些内容？回滚方案是必须的吗？", "relevant_doc_ids": ["03-release-process"], "from_doc": "03-release-process", "note": "发布前检查条款"},
+    {"id": "r011", "query": "代码合并需要几个人审批？同组同事互相批行不行？", "relevant_doc_ids": ["04-code-review"], "from_doc": "04-code-review", "note": "A4 条款：跨团队双人"},
+    {"id": "r012", "query": "一个 PR 太大能一次合进去吗？有行数限制吗？", "relevant_doc_ids": ["04-code-review"], "from_doc": "04-code-review", "note": "变更粒度条款"},
+    {"id": "r013", "query": "提了代码审查没人看，多久必须有人回应？", "relevant_doc_ids": ["04-code-review"], "from_doc": "04-code-review", "note": "时限条款"},
+    {"id": "r014", "query": "用户操作日志保存多久够？30 天可以删吗？", "relevant_doc_ids": ["05-logging"], "from_doc": "05-logging", "note": "A5 条款：必须 90 天"},
+    {"id": "r015", "query": "日志打印格式有什么要求？必须带哪些字段？", "relevant_doc_ids": ["05-logging"], "from_doc": "05-logging", "note": "结构化字段条款"},
+    {"id": "r016", "query": "什么情况该打 ERROR，什么情况只用 WARN？", "relevant_doc_ids": ["05-logging"], "from_doc": "05-logging", "note": "日志级别条款"},
+    {"id": "r017", "query": "依赖版本能写成 ^1.2 让它自动升级吗？", "relevant_doc_ids": ["06-dependency-management"], "from_doc": "06-dependency-management", "note": "A6 条款：精确锁定"},
+    {"id": "r018", "query": "想引入一个 GPL 协议的库，构建期用而已，可以吗？", "relevant_doc_ids": ["06-dependency-management"], "from_doc": "06-dependency-management", "note": "许可证条款"},
+    {"id": "r019", "query": "Docker 基础镜像用 latest 标签可以吗？", "relevant_doc_ids": ["06-dependency-management"], "from_doc": "06-dependency-management", "note": "镜像条款"},
+    {"id": "r020", "query": "普通员工能看生产环境吗？默认权限怎么给？", "relevant_doc_ids": ["07-access-control"], "from_doc": "07-access-control", "note": "A7 条款：默认全员只读"},
+    {"id": "r021", "query": "申请数据库写权限要谁批？有效期多久？", "relevant_doc_ids": ["07-access-control"], "from_doc": "07-access-control", "note": "写权限条款"},
+    {"id": "r022", "query": "表结构改字段能直接ALTER完上线吗？空表也不行吗？", "relevant_doc_ids": ["08-database-migration"], "from_doc": "08-database-migration", "note": "A8 条款：两阶段迁移"},
+    {"id": "r023", "query": "数据库变更一般安排在什么时间做？", "relevant_doc_ids": ["08-database-migration"], "from_doc": "08-database-migration", "note": "执行窗口条款"},
+    {"id": "r024", "query": "告警分几级？P2 级别还有吗？紧急告警怎么通知？", "relevant_doc_ids": ["09-monitoring-alerting"], "from_doc": "09-monitoring-alerting", "note": "A9 条款：取消 P2"},
+    {"id": "r025", "query": "技术债可以先记着以后再说吗？必须写什么时候还吗？", "relevant_doc_ids": ["10-tech-debt"], "from_doc": "10-tech-debt", "note": "A10 条款：必须填偿还日期"}
+  ]
+}

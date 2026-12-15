@@ -271,6 +271,13 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段D/D4: 检索封装与 recall@5 评估 - 25 query/纯向量基线/可复现报告/诚实标注
+  - 新增: `backend/eval/retrieval_eval.py`（load_pairs/evaluate/build_report + CLI；逐条命中明细、回退策略状态）
+  - 新增: `data/eval/retrieval_pairs.json` 25条提问口吻 query，覆盖全部10篇内部文档
+  - 新增: `reports/recall_at_5_pure_vector.json` 基线报告（mock embedding 离线基线，recall@5=100%，明确标注不代表生产检索质量；D6 三档对比勿覆盖）
+  - 新增: `tests/test_retrieval_eval.py` 6用例（覆盖度/计算/可复现/报告/CLI/基线保留）
+  - 调整: `.gitignore` 精确放行 D4 基线报告并排除 data/chroma-eval/
+  - 验证: 全量 `pytest -q` 444 passed，`ruff check .` 通过
 - 阶段D/D3: 本地 embedding 与向量库 - mock本地双实现/全链路不外网/持久化/溯源字段
   - 新增: `backend/rag/embedder.py`（MockEmbedder bigram哈希 + BgeEmbedder bge-small-zh-v1.5 512维懒加载）
   - 新增: `backend/rag/vector_store.py`（LocalVectorStore numpy+JSON 零依赖 + ChromaVectorStore 可选）

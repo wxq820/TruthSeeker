@@ -1,0 +1,31 @@
+{
+  "dataset_version": "1.0",
+  "judge_model": "mock-judge",
+  "judge_family": "mock",
+  "temperature": 0.7,
+  "runs": 3,
+  "sample_count": 36,
+  "parse_error_count": 0,
+  "dimensions": {
+    "fact_accuracy": {
+      "mean": 4.0,
+      "std": 0.0
+    },
+    "refute_hit_rate": {
+      "mean": 4.0,
+      "std": 0.0
+    },
+    "constructiveness": {
+      "mean": 4.0,
+      "std": 0.0
+    }
+  },
+  "baseline_note": "纯 prompt 调优能力基线（无工具、无知识库）",
+  "system_baseline": {
+    "note": "系统基线：当前无工具版本；与能力基线数值同源，概念上区分：后续对比的是能力基线→装上工具/知识库后的提升",
+    "same_measurement_as_capability_baseline": true
+  },
+  "source_report": "D:\\AMP(自己的项目)\\TruthSeeker\\reports\\baseline_dryrun.json",
+  "real_judge_run": false,
+  "warning": "该报告来自 dry-run / mock judge，数字不可作为真实基线引用；需补齐真实 judge 后重新生成。"
+}

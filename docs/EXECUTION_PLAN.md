@@ -1331,7 +1331,7 @@ print(len(res), [x['doc_name'] for x in res])
 
 ---
 
-### D4 · 检索封装与 recall@5 评估
+### D4 · 检索封装与 recall@5 评估 ✅ 已完成 (2026-12-15)
 
 **目标**：量化检索质量，并给出可复现的报告。
 
@@ -1350,11 +1350,18 @@ python -m backend.eval.retrieval_eval --pairs data/eval/retrieval_pairs.json --o
 ```
 
 **完成标准**
-- [ ] 20-30 个 query 对，且 query 出自文档实际内容
-- [ ] recall@5 可复现，重跑结果一致（固定随机种子）
-- [ ] 报告含每个 query 的命中情况，可定位失败项
-- [ ] 报告写入 `reports/recall_at_5_pure_vector.json`（**纯向量档**，D6 会重测并另存，此文件保留作对比基线）
-- [ ] **回退策略已就位**：recall@5 < 60% → 换 `bge-base-zh-v1.5` 重测 → 仍 < 60% → 加段内标题感知切块 → 仍 < 60% → 接受 demo 水平并在报告里明确标注"检索质量待真实数据验证"
+- [x] 20-30 个 query 对，且 query 出自文档实际内容（25 条，提问口吻改写避免原句照抄偏差）
+- [x] recall@5 可复现，重跑结果一致（确定性 bigram 哈希 + 余弦 + 稳定排序，无随机种子；测试断言两次评估完全相等）
+- [x] 报告含每个 query 的命中情况，可定位失败项
+- [x] 报告写入 `reports/recall_at_5_pure_vector.json`（**纯向量档**，D6 会重测并另存，此文件保留作对比基线）
+- [x] **回退策略已就位**：recall@5 < 60% → 换 `bge-base-zh-v1.5` 重测 → 仍 < 60% → 加段内标题感知切块 → 仍 < 60% → 接受 demo 水平并在报告里明确标注"检索质量待真实数据验证"
+
+**实现记录（2026-12-15）**
+- `data/eval/retrieval_pairs.json`：25 个 query，答案来自 10 篇内部文档，以用户提问口吻改写；覆盖全部 10 个 doc_id。
+- `backend/eval/retrieval_eval.py`：`load_pairs()` 校验、`evaluate()` 逐 query top-5 命中判定、`build_report()` 汇总配置/逐条明细/回退策略/诚实标注；CLI `python -m backend.eval.retrieval_eval --pairs ... --output ...`。
+- `reports/recall_at_5_pure_vector.json`：纯向量基线，25/25 = 100%（mock bigram + 原句改写 query；报告明确标注「mock embedding 离线基线，数字仅验证评估管线正确性；检索质量待真实 embedding 模型验证」）。D6 三档对比不得覆盖此文件。
+- `.gitignore`：`reports/` 默认忽略，仅精确放行 `recall_at_5_pure_vector.json`；`data/chroma-eval/` 一并排除。
+- `tests/test_retrieval_eval.py` 6 用例：评估集覆盖度、命中/未命中计算、重跑可复现、报告配置与诚实标注、CLI 写报告、基线保留。全量 444 passed。
 
 **重要**：这个数字是简历上的数字。**如果最终低于 60%，必须在报告和简历里如实写**，不要只报好看的指标。
 

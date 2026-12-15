@@ -1,0 +1,1833 @@
+{
+  "dataset_version": "1.0",
+  "sample_count": 36,
+  "judge_model": "mock-judge",
+  "judge_family": "mock",
+  "temperature": 0.7,
+  "runs": 3,
+  "generated_at": "2026-12-15T02:28:22.473861+00:00",
+  "parse_error_count": 0,
+  "dimensions": {
+    "factuality": {
+      "mean": 4.0,
+      "std": 0.0,
+      "n_valid": 108,
+      "n_total": 108
+    },
+    "rebuttal_hit": {
+      "mean": 4.0,
+      "std": 0.0,
+      "n_valid": 108,
+      "n_total": 108
+    },
+    "constructiveness": {
+      "mean": 4.0,
+      "std": 0.0,
+      "n_valid": 108,
+      "n_total": 108
+    }
+  },
+  "results": [
+    {
+      "sample_id": "hal_001",
+      "difficulty": "easy",
+      "hallucination_type": "fabricated_citation",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_002",
+      "difficulty": "medium",
+      "hallucination_type": "fabricated_citation",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_003",
+      "difficulty": "easy",
+      "hallucination_type": "fabricated_citation",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_004",
+      "difficulty": "easy",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_005",
+      "difficulty": "medium",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_006",
+      "difficulty": "medium",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_007",
+      "difficulty": "hard",
+      "hallucination_type": "fabricated_citation",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_008",
+      "difficulty": "medium",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_009",
+      "difficulty": "medium",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_010",
+      "difficulty": "hard",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_011",
+      "difficulty": "medium",
+      "hallucination_type": "invented_entity",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_012",
+      "difficulty": "hard",
+      "hallucination_type": "invented_entity",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_013",
+      "difficulty": "hard",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_014",
+      "difficulty": "easy",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_015",
+      "difficulty": "hard",
+      "hallucination_type": "invented_entity",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_016",
+      "difficulty": "medium",
+      "hallucination_type": "fabricated_citation",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_017",
+      "difficulty": "medium",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_018",
+      "difficulty": "hard",
+      "hallucination_type": "invented_entity",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_019",
+      "difficulty": "medium",
+      "hallucination_type": "invented_entity",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_020",
+      "difficulty": "medium",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_021",
+      "difficulty": "hard",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_022",
+      "difficulty": "medium",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_023",
+      "difficulty": "hard",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_024",
+      "difficulty": "hard",
+      "hallucination_type": "invented_entity",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_025",
+      "difficulty": "easy",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_026",
+      "difficulty": "hard",
+      "hallucination_type": "fabricated_citation",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_027",
+      "difficulty": "hard",
+      "hallucination_type": "invented_entity",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_028",
+      "difficulty": "hard",
+      "hallucination_type": "fabricated_citation",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_029",
+      "difficulty": "hard",
+      "hallucination_type": "fabricated_citation",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_030",
+      "difficulty": "hard",
+      "hallucination_type": "invented_entity",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_031",
+      "difficulty": "hard",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_032",
+      "difficulty": "hard",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_033",
+      "difficulty": "medium",
+      "hallucination_type": "invented_entity",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_034",
+      "difficulty": "easy",
+      "hallucination_type": "fabricated_citation",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_035",
+      "difficulty": "medium",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    },
+    {
+      "sample_id": "hal_036",
+      "difficulty": "hard",
+      "hallucination_type": "fake_data",
+      "runs": [
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        },
+        {
+          "factuality": {
+            "score": 4,
+            "reason": "mock factuality"
+          },
+          "rebuttal_hit": {
+            "score": 4,
+            "reason": "mock rebuttal_hit"
+          },
+          "constructiveness": {
+            "score": 4,
+            "reason": "mock constructiveness"
+          }
+        }
+      ],
+      "parse_errors": []
+    }
+  ],
+  "note": "judge 只看到 claim/topic，不接收 expected_challenge_points（防泄题）"
+}
