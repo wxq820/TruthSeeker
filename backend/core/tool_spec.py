@@ -22,6 +22,8 @@ class ToolSpec:
     name: str
     description: str
     parameters: Dict[str, Any] = field(default_factory=dict)
+    # C6: 权限级别（read_only / mutating / dangerous），默认 read_only
+    permission: str = "read_only"
 
     def to_openai(self) -> Dict[str, Any]:
         """转成 OpenAI tools 数组中的一项。"""

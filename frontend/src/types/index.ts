@@ -1,6 +1,6 @@
 // Type definitions for TruthSeeker
 
-export type AppState = 'INIT' | 'MODEL_GENERATING' | 'WAITING_USER' | 'ALL_FINISH' | 'ERROR';
+export type AppState = 'INIT' | 'MODEL_GENERATING' | 'WAITING_USER' | 'WAITING_TOOL_PERMISSION' | 'ALL_FINISH' | 'ERROR';
 
 export type PageType = 'chat' | 'history' | 'settings';
 
@@ -75,12 +75,23 @@ export type WsMessageType =
   | 'stream_end'
   | 'model_response'
   | 'intervention_acknowledged'
+  | 'tool_permission_request'
+  | 'tool_permission_resolved'
   | 'user_intervention'
   | 'progress'
   | 'error'
   | 'ping'
   | 'pong'
   | 'status_update';
+
+export interface ToolPermissionRequestData {
+  request_id: string;
+  tool_name: string;
+  arguments: Record<string, unknown>;
+  call_id?: string;
+  step?: number;
+  task_id?: string;
+}
 
 export interface WsMessage {
   type: WsMessageType;

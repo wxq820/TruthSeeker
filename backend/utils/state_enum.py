@@ -15,6 +15,7 @@ class AppState(str, Enum):
     INIT = "INIT"                      # 初始配置状态
     MODEL_GENERATING = "MODEL_GENERATING"  # 模型正在生成
     WAITING_USER = "WAITING_USER"      # 等待用户干预
+    WAITING_TOOL_PERMISSION = "WAITING_TOOL_PERMISSION"  # C6: 等待用户确认工具调用
     USER_MODIFY = "USER_MODIFY"        # 用户正在修改/追加意见
     NEXT_MODEL = "NEXT_MODEL"           # 进入下一模型
     RESUMING = "RESUMING"              # 断点恢复中

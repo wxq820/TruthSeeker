@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useAppStore } from '../../store/appStore';
 import { ChatBubble } from './ChatBubble';
 import { InterventionButtons } from './InterventionButtons';
+import { ToolPermissionDialog } from './ToolPermissionDialog';
 
 export function ChatArea() {
   const { chatMessages, taskStatus } = useAppStore();
@@ -71,6 +72,9 @@ export function ChatArea() {
 
       {/* Intervention Buttons */}
       {isWaitingUser && <InterventionButtons />}
+
+      {/* C6: Tool Permission Dialog */}
+      <ToolPermissionDialog />
     </div>
   );
 }

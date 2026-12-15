@@ -1,8 +1,11 @@
 """
-工具注册中心：注册工具、参数校验、同步/并发分发。
+工具注册中心：注册工具、参数校验、同步/并发分发、安全治理（C6）。
 
 工具 processor 是一个 async callable：async def handler(arguments) -> Any。
 本模块只做抽象层的分发，不关心工具来自 MCP、本地函数还是 HTTP。
+
+C6: call() 前先经 ToolSecurityPolicy 判定；mutating 工具通过异步
+confirmation_hook 等待用户确认（默认拒绝，安全默认）。
 """
 
 import asyncio
@@ -11,11 +14,20 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
+from core.tool_security import PermissionLevel, ToolSecurityPolicy
 from core.tool_spec import ToolSpec
 
 logger = logging.getLogger("truthseeker.tools.registry")
 
 ToolHandler = Callable[[Dict[str, Any]], Awaitable[Any]]
+# C6: (tool_name, arguments, call_id) -> 是否批准
+ConfirmationHook = Callable[[str, Dict[str, Any], Optional[str]], Awaitable[bool]]
+
+
+async def _deny_confirmation(tool_name: str, arguments: Dict[str, Any], call_id: Optional[str]) -> bool:
+    """默认拒绝 mutating 工具（安全默认；接入 UI 后由上层覆盖）。"""
+    logger.warning("Mutating tool %s denied (no confirmation hook)", tool_name)
+    return False
 
 
 class ToolValidationError(ValueError):
@@ -54,8 +66,14 @@ class _RegisteredTool:
 class ToolRegistry:
     """工具注册表。"""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        policy: Optional[ToolSecurityPolicy] = None,
+        confirmation_hook: Optional[ConfirmationHook] = None,
+    ) -> None:
         self._tools: Dict[str, _RegisteredTool] = {}
+        self.policy = policy or ToolSecurityPolicy()
+        self.confirmation_hook = confirmation_hook or _deny_confirmation
 
     def register(self, spec: ToolSpec, handler: ToolHandler) -> None:
         """注册一个工具；同名工具会被覆盖。"""
@@ -64,7 +82,12 @@ class ToolRegistry:
         if not callable(handler):
             raise TypeError(f"handler for {spec.name!r} must be callable")
         self._tools[spec.name] = _RegisteredTool(spec=spec, handler=handler)
-        logger.debug("Registered tool: %s", spec.name)
+        # C6: 让策略知道工具声明的权限级别
+        try:
+            self.policy.permissions[spec.name] = PermissionLevel(spec.permission)
+        except ValueError as exc:
+            raise ValueError(f"invalid permission for {spec.name!r}: {spec.permission}") from exc
+        logger.debug("Registered tool: %s (permission=%s)", spec.name, spec.permission)
 
     def unregister(self, name: str) -> bool:
         """注销工具；返回是否原先存在。"""
@@ -134,6 +157,26 @@ class ToolRegistry:
             return ToolCallResult(request.call_id, request.tool_name, error=str(exc))
 
         entry = self._tools[request.tool_name]
+
+        # C6: 安全策略判定（危险拒绝 / 参数白名单 / mutating 需确认）
+        decision = self.policy.check(request.tool_name, request.arguments)
+        if decision.action.value == "deny":
+            return ToolCallResult(
+                request.call_id,
+                request.tool_name,
+                error=f"[安全拦截] {decision.reason}: {'; '.join(decision.violations)}",
+            )
+        if decision.action.value == "require_confirm":
+            approved = await self.confirmation_hook(
+                request.tool_name, request.arguments, request.call_id
+            )
+            if not approved:
+                return ToolCallResult(
+                    request.call_id,
+                    request.tool_name,
+                    error="[安全拦截] 用户拒绝或未提供确认，写操作未执行",
+                )
+
         try:
             result = await entry.handler(request.arguments)
         except Exception as exc:  # noqa: BLE001 - 工具失败需降级，不能炸掉 agent 循环

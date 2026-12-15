@@ -1,6 +1,6 @@
 // WebSocket client for real-time debate updates
 
-import type { WsMessage, AppState } from '../types';
+import type { WsMessage, AppState, ToolPermissionRequestData } from '../types';
 
 type MessageHandler = (message: WsMessage) => void;
 
@@ -165,6 +165,26 @@ export function onStreamEnd(
   return debateWs.onMessage((msg) => {
     if (msg.type === 'stream_end') {
       handler(msg.content as string, msg.task_id as string);
+    }
+  });
+}
+
+// C6: 工具权限确认请求
+export function onToolPermissionRequest(
+  handler: (request: ToolPermissionRequestData, taskId: string) => void
+): () => void {
+  return debateWs.onMessage((msg) => {
+    if (msg.type === 'tool_permission_request') {
+      handler(
+        {
+          request_id: msg.request_id as string,
+          tool_name: msg.tool_name as string,
+          arguments: (msg.arguments as Record<string, unknown>) || {},
+          call_id: msg.call_id as string,
+          step: msg.step as number,
+        },
+        msg.task_id as string
+      );
     }
   });
 }

@@ -983,7 +983,7 @@ pytest -q tests/test_tool_concurrency.py
 
 ---
 
-### C6 · 工具安全与参数治理
+### C6 · 工具安全与参数治理 ✅ 已完成 (2026-12-15)
 
 **目标**：给工具调用加权限分级、参数白名单与危险操作拦截。**对应 Agent 岗能力清单「工具安全：权限控制（只读/写操作分级）、危险操作二次确认、参数白名单」「安全合规：防越权调用工具」。**
 
@@ -1034,16 +1034,26 @@ pytest -q tests/test_tool_security.py tests/test_tool_permission_wait.py
 ```
 
 **完成标准**
-- [ ] 三个权限级别都有实现与测试
-- [ ] **循环内异步等待可用**：agent 循环能阻塞等待用户确认，用户点确认后继续执行（不是靠轮询 sleep）
-- [ ] `mutating` 工具会触发用户确认，辩论进入 `WAITING_TOOL_PERMISSION` 状态
-- [ ] `dangerous` 工具被拒绝，模型收到明确的"该工具不可用"反馈，且**有日志记录**（这本身是安全审计证据）
-- [ ] 参数白名单校验生效：超长 query、非法 URL、越界数值全部被拦
-- [ ] 校验失败不会让 agent 循环崩溃，走 C4 的降级路径
-- [ ] **参数校验通过率被统计**（见下方说明）
-- [ ] `docs/TOOL_SECURITY.md` 写明威胁模型
+- [x] 三个权限级别都有实现与测试
+- [x] **循环内异步等待可用**：agent 循环能阻塞等待用户确认，用户点确认后继续执行（不是靠轮询 sleep）
+- [x] `mutating` 工具会触发用户确认，辩论进入 `WAITING_TOOL_PERMISSION` 状态
+- [x] `dangerous` 工具被拒绝，模型收到明确的"该工具不可用"反馈，且**有日志记录**（这本身是安全审计证据）
+- [x] 参数白名单校验生效：超长 query、非法 URL、越界数值全部被拦
+- [x] 校验失败不会让 agent 循环崩溃，走 C4 的降级路径
+- [x] **参数校验通过率被统计**（ValidationStats，见下方说明）
+- [x] `docs/TOOL_SECURITY.md` 写明威胁模型
 
 > **参数正确率指标落点**：Agent 岗能力清单里的「工具调用准确率 / 参数正确率」在本节点统计——参数白名单每次校验的结果（通过/拦截/拦截原因）记入 trace，C6 完成后即可算出参数正确率。10.7 能力对照表里的这一项因此在本节点收口，不需要等到 H3。
+
+**实施记录 (2026-12-15)**：
+- `backend/core/tool_security.py`：`PermissionLevel`（read_only/mutating/dangerous）、`ParamRule` 白名单、`ToolSecurityPolicy.check()`、`ValidationStats`（参数正确率）、`SECURITY AUDIT` 日志。
+- `backend/core/tool_spec.py`：`ToolSpec.permission` 字段；`tool_registry.py` 注册时同步权限、call() 前安全检查、mutating 走 `confirmation_hook`（默认拒绝）。
+- `backend/core/agent_loop.py`：新增 `PermissionRequest` / `permission_callback` / `state_callback`，循环内 `await Event` 阻塞等待（非轮询），状态通知包裹两侧。
+- `backend/api/routes/tasks.py`：`_permission_waiters` + `make_permission_callback()`（120s 超时默认拒绝）+ POST `/{task_id}/tool-permission` 端点唤醒等待；`AppState.WAITING_TOOL_PERMISSION`。
+- MCP server：`TOOL_DECLARATIONS` 声明权限与参数 schema；`web_search` 描述标注 `read_only`。
+- 前端：`ToolPermissionDialog.tsx` 弹窗；store `toolPermissionRequest`、`onToolPermissionRequest` WS helper、`taskApi.decideToolPermission()`。
+- 测试：`test_tool_security.py` 19 用例 + `test_tool_permission_wait.py` 5 用例 + `test_tool_permission_api.py` 4 用例；前端 `npm run lint` / `npm run build` 通过。
+- 文档：`docs/TOOL_SECURITY.md` 威胁模型、三级权限、异步等待设计、指标落点、审计日志。
 
 ---
 

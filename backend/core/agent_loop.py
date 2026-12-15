@@ -29,6 +29,30 @@ from core.tool_spec import ToolSpec
 
 logger = logging.getLogger("truthseeker.agent_loop")
 
+
+@dataclass
+class PermissionRequest:
+    """C6: 一次需要用户确认的 mutating 工具请求。"""
+
+    request_id: str
+    tool_name: str
+    arguments: Dict[str, Any]
+    call_id: Optional[str] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "request_id": self.request_id,
+            "tool_name": self.tool_name,
+            "arguments": self.arguments,
+            "call_id": self.call_id,
+        }
+
+
+# C6: 权限确认回调 —— 上层发 WebSocket 请求并等待用户 POST 确认后返回
+PermissionCallback = Callable[[PermissionRequest], Awaitable[bool]]
+# C6: 状态通知回调 —— 通知上层进入/退出 WAITING_TOOL_PERMISSION
+StateCallback = Callable[[str, Dict[str, Any]], Awaitable[None]]
+
 MAX_TOOL_RESULT_CHARS = 4000
 DEFAULT_RETRY_DELAY = 0.5
 VERIFICATION_HINT = (
@@ -87,6 +111,8 @@ async def agent_loop(
     token_budget: int = 0,
     retry_delay: float = DEFAULT_RETRY_DELAY,
     max_concurrent_tools: int = 5,
+    permission_callback: Optional[PermissionCallback] = None,
+    state_callback: Optional[StateCallback] = None,
 ) -> AgentResult:
     """运行一个 Agent 循环（C4 增强版）。
 
@@ -99,6 +125,8 @@ async def agent_loop(
         token_budget: token 预算上限（0/负数表示不限）；直接复用 A6 check_budget()
         retry_delay: 工具失败重试退避秒数
         max_concurrent_tools: 单次响应内工具调用并发上限（C5）
+        permission_callback: C6 mutating 工具的用户确认回调；未提供时拒绝所有 mutating
+        state_callback: C6 状态通知（进入/退出 WAITING_TOOL_PERMISSION）
 
     Returns:
         AgentResult，含终止原因、验证状态、token 用量
@@ -114,12 +142,42 @@ async def agent_loop(
     if max_steps < 1:
         raise ValueError("max_steps must be >= 1")
 
+    # C6: 把权限确认回调桥接到 ToolRegistry；状态通知包裹在回调两侧
+    current_step = {"value": 0}
+    if permission_callback is not None:
+        async def _confirm(req: PermissionRequest) -> bool:
+            if state_callback:
+                await state_callback(
+                    "WAITING_TOOL_PERMISSION",
+                    {"request": req.to_dict(), "step": current_step["value"]},
+                )
+            try:
+                return await permission_callback(req)
+            finally:
+                if state_callback:
+                    await state_callback("MODEL_GENERATING", {"request_id": req.request_id})
+
+        async def confirmation_hook(
+            tool_name: str, arguments: Dict[str, Any], call_id: Optional[str]
+        ) -> bool:
+            return await _confirm(
+                PermissionRequest(
+                    request_id=call_id or f"perm-{tool_name}-{id(arguments)}",
+                    tool_name=tool_name,
+                    arguments=arguments,
+                    call_id=call_id,
+                )
+            )
+
+        tool_registry.confirmation_hook = confirmation_hook
+
     tool_calls_total = 0
     all_tool_results: List[Any] = []
     hint_injected = False
     had_tool_error = False
 
     for step in range(1, max_steps + 1):
+        current_step["value"] = step
         # 终止条件 3：token 预算（复用 A6）
         used = estimate_messages_tokens(conversation)
         if not check_budget(used, token_budget):

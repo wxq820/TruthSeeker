@@ -271,6 +271,12 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段C/C6: 工具安全与参数治理 - 三级权限/参数白名单/循环内异步等待确认/前端弹窗/参数正确率统计
+  - 新增: `backend/core/tool_security.py` + `docs/TOOL_SECURITY.md`
+  - 新增: `tests/test_tool_security.py`(19) + `test_tool_permission_wait.py`(5) + `test_tool_permission_api.py`(4)
+  - 新增: 前端 `ToolPermissionDialog.tsx`；`POST /api/tasks/{id}/tool-permission` 端点
+  - 更新: `ToolSpec.permission`/`ToolRegistry` 安全集成；`agent_loop` 权限回调；`AppState.WAITING_TOOL_PERMISSION`
+  - 验证: 后端全量 `pytest -q` 通过，`ruff check .` 通过；前端 `npm run lint` / `npm run build` 通过
 - 阶段C/C5: 并发工具调用 - Semaphore限流并发分发,结果按tool_call_id保序回填
   - 新增: `tests/test_tool_concurrency.py` 5用例(3工具并发<0.6s非0.9s/并发上限2/部分失败/回填/保序)
   - 更新: `agent_loop.py` 新增 max_concurrent_tools 参数；`config.py`/`.env.example` 新增 AGENT_MAX_CONCURRENT_TOOLS

@@ -7,6 +7,29 @@ from truthseeker_tools.tools.backends.tavily import TavilyBackend
 from truthseeker_tools.tools.backends.wikipedia import WikipediaBackend
 from truthseeker_tools.tools.search import SearchError, SearchResult
 
+# C6: 工具声明（权限级别 + 参数白名单 schema），供后端注册时读取
+TOOL_DECLARATIONS: dict[str, dict] = {
+    "ping": {
+        "permission": "read_only",
+        "param_schema": {
+            "type": "object",
+            "properties": {"message": {"type": "string"}},
+            "required": ["message"],
+        },
+    },
+    "web_search": {
+        "permission": "read_only",
+        "param_schema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "minLength": 1, "maxLength": 500},
+                "top_k": {"type": "integer", "minimum": 1, "maximum": 50},
+            },
+            "required": ["query"],
+        },
+    },
+}
+
 
 class SearchRegistry:
     """按 backend 名分发搜索请求。"""

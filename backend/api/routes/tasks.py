@@ -17,7 +17,11 @@ from api.routes.models import models_storage
 
 # 从 stream_helper 导入 manager 设置函数
 from api.routes.stream_helper import _stream_model, get_last_tool_calls, set_manager
-from core.agent_loop import ModelReply, agent_loop
+from core.agent_loop import (
+    ModelReply,
+    PermissionRequest,
+    agent_loop,
+)
 from core.config import settings
 from core.crypto_storage import resolve_api_key
 from core.prompt_engine import get_prompt_engine
@@ -38,6 +42,17 @@ _last_call_usage: Usage = Usage()
 
 # 最近一次 Agent 循环结果（C3，供工具调用记录落库）
 _last_agent_result = None
+
+# C6: 循环内工具权限等待通道：task_id -> request_id -> {"event": Event, "approved": bool|None}
+_permission_waiters: dict[str, dict[str, dict]] = {}
+PERMISSION_TIMEOUT_SECONDS = 120
+
+
+class ToolPermissionDecision(BaseModel):
+    """C6: 工具权限确认请求体。"""
+
+    request_id: str
+    approved: bool
 
 
 def get_last_call_usage() -> Usage:
@@ -119,6 +134,54 @@ class ConnectionManager:
 
 manager = ConnectionManager()
 set_manager(manager)
+
+
+# ============== C6: 工具权限确认通道 ==============
+
+def make_permission_callback(task_id: str):
+    """构造循环内权限确认回调：发 WebSocket 请求 → asyncio.Event 等待 → 返回结果。"""
+
+    async def callback(req: PermissionRequest) -> bool:
+        waiters = _permission_waiters.setdefault(task_id, {})
+        waiter = {"event": asyncio.Event(), "approved": None}
+        waiters[req.request_id] = waiter
+
+        await manager.send_message(
+            task_id,
+            {
+                "type": "tool_permission_request",
+                "task_id": task_id,
+                **req.to_dict(),
+            },
+        )
+        try:
+            await asyncio.wait_for(waiter["event"].wait(), timeout=PERMISSION_TIMEOUT_SECONDS)
+        except asyncio.TimeoutError:
+            logger.warning("Tool permission timed out: task=%s request=%s", task_id, req.request_id)
+            return False  # 超时默认拒绝（安全默认）
+        finally:
+            waiters.pop(req.request_id, None)
+        return bool(waiter["approved"])
+
+    return callback
+
+
+async def notify_agent_state(task_id: str, state: str, payload: dict) -> None:
+    """C6: 通知前端 agent 循环进入等待权限/恢复生成状态。"""
+    task = tasks_storage.get(task_id)
+    if task is not None:
+        task["state"] = state
+    await manager.send_message(
+        task_id,
+        {"type": "state_change", "new_state": state, "task_id": task_id, **payload},
+    )
+
+
+def make_state_callback(task_id: str):
+    async def callback(state: str, payload: dict) -> None:
+        await notify_agent_state(task_id, state, payload)
+
+    return callback
 
 
 # ============== 任务状态存储 ==============
@@ -296,6 +359,31 @@ async def interrupt_task(task_id: str, interrupt: TaskInterrupt):
     })
 
     return {"success": True, "message": f"Action '{interrupt.action}' acknowledged"}
+
+
+@router.post("/{task_id}/tool-permission")
+async def decide_tool_permission(task_id: str, decision: ToolPermissionDecision):
+    """C6: 用户确认/拒绝 mutating 工具，唤醒正在等待的 agent 循环。"""
+    if task_id not in tasks_storage:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    waiters = _permission_waiters.get(task_id, {})
+    waiter = waiters.get(decision.request_id)
+    if waiter is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Permission request not found (expired, already answered, or wrong task)",
+        )
+
+    waiter["approved"] = decision.approved
+    waiter["event"].set()
+    await manager.send_message(task_id, {
+        "type": "tool_permission_resolved",
+        "request_id": decision.request_id,
+        "approved": decision.approved,
+        "task_id": task_id,
+    })
+    return {"success": True, "request_id": decision.request_id, "approved": decision.approved}
 
 
 @router.get("/{task_id}/responses")
@@ -744,6 +832,8 @@ async def _agent_speech(task_id: str, model_info: dict, messages: list) -> str:
         max_steps=settings.AGENT_MAX_STEPS,
         token_budget=settings.AGENT_TOKEN_BUDGET,
         max_concurrent_tools=settings.AGENT_MAX_CONCURRENT_TOOLS,
+        permission_callback=make_permission_callback(task_id),
+        state_callback=make_state_callback(task_id),
     )
     # C4: 记录终止原因与验证状态
     logger.info(

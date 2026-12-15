@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { Send, Plus } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
 import { taskApi, conversationApi } from '../../lib/api';
-import { debateWs, onModelResponse, onStateChange, onStreaming } from '../../lib/websocket';
+import { debateWs, onModelResponse, onStateChange, onStreaming, onToolPermissionRequest } from '../../lib/websocket';
 import type { AppState } from '../../types';
 
 export function BottomInput() {
@@ -42,6 +42,7 @@ export function BottomInput() {
     streamUnsub: null as (() => void) | null,
     responseUnsub: null as (() => void) | null,
     roundUnsub: null as (() => void) | null,
+    permissionUnsub: null as (() => void) | null,
   }), []);
 
   const enabledModels = modelQueue.filter((m) => m.enable);
@@ -53,6 +54,7 @@ export function BottomInput() {
       if (cleanupRef.streamUnsub) cleanupRef.streamUnsub();
       if (cleanupRef.responseUnsub) cleanupRef.responseUnsub();
       if (cleanupRef.roundUnsub) cleanupRef.roundUnsub();
+      if (cleanupRef.permissionUnsub) cleanupRef.permissionUnsub();
       debateWs.disconnect();
     };
   }, [cleanupRef]);
@@ -65,6 +67,7 @@ export function BottomInput() {
     if (cleanupRef.streamUnsub) cleanupRef.streamUnsub();
     if (cleanupRef.responseUnsub) cleanupRef.responseUnsub();
     if (cleanupRef.roundUnsub) cleanupRef.roundUnsub();
+    if (cleanupRef.permissionUnsub) cleanupRef.permissionUnsub();
 
     const text = input.trim();
     setInput('');
@@ -199,6 +202,10 @@ export function BottomInput() {
           total_models: enabledModels.length,
           progress_percent: newState === 'ALL_FINISH' ? 100 : (targetRounds > 0 ? Math.round((pendingRound / targetRounds) * 100) : 0),
         });
+      });
+
+      cleanupRef.permissionUnsub = onToolPermissionRequest((request) => {
+        useAppStore.getState().setToolPermissionRequest(request);
       });
 
       // 连接 WebSocket

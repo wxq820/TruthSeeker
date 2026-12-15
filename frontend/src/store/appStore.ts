@@ -7,6 +7,7 @@ import type {
   PageType,
   TaskStatus,
   CardMode,
+  ToolPermissionRequestData,
 } from '../types';
 import { conversationApi } from '../lib/api';
 
@@ -29,6 +30,8 @@ interface AppStore {
   modelQueue: Model[];
   taskStatus: TaskStatus | null;
   customVendorLogos: Record<string, string>; // vendor -> logoUrl (用户自定义)
+  // C6: 当前等待用户确认的工具调用
+  toolPermissionRequest: ToolPermissionRequestData | null;
 
   // Streaming State
   streamingContent: string;
@@ -65,6 +68,7 @@ interface AppStore {
   // Task Actions
   setTaskStatus: (status: TaskStatus | null) => void;
   setAppState: (state: AppState) => void;
+  setToolPermissionRequest: (req: ToolPermissionRequestData | null) => void;
   incrementRound: () => void;
 
   // Streaming Actions
@@ -97,6 +101,7 @@ export const useAppStore = create<AppStore>((set) => ({
   modelQueue: [],
   taskStatus: null,
   customVendorLogos: {},
+  toolPermissionRequest: null,
 
   // Streaming State
   streamingContent: '',
@@ -289,6 +294,8 @@ export const useAppStore = create<AppStore>((set) => ({
   setAppState: (state) => set((s) => ({
     taskStatus: s.taskStatus ? { ...s.taskStatus, state } : null,
   })),
+
+  setToolPermissionRequest: (req) => set({ toolPermissionRequest: req }),
 
   incrementRound: () => set((state) => ({
     taskStatus: state.taskStatus

@@ -68,6 +68,13 @@ export const taskApi = {
       `${API_BASE}/tasks/${taskId}/interrupt`,
       { method: 'POST', body: JSON.stringify(data) }
     ),
+
+  // C6: 工具权限确认（唤醒等待中的 agent 循环）
+  decideToolPermission: (taskId: string, requestId: string, approved: boolean) =>
+    fetchJson<{ success: boolean; request_id: string; approved: boolean }>(
+      `${API_BASE}/tasks/${taskId}/tool-permission`,
+      { method: 'POST', body: JSON.stringify({ request_id: requestId, approved }) }
+    ),
   
   delete: (taskId: string) =>
     fetchJson<{ success: boolean; message: string }>(

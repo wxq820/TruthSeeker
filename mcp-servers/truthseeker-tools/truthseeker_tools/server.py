@@ -41,7 +41,8 @@ async def handle_list_tools() -> list[Tool]:
         Tool(
             name="web_search",
             description=(
-                "联网搜索工具，返回标题/链接/摘要。后端由 SEARCH_BACKEND 环境变量选择："
+                "[permission: read_only] 联网搜索工具，返回标题/链接/摘要。"
+                "后端由 SEARCH_BACKEND 环境变量选择："
                 "mock（离线）、wikipedia（免 key）、tavily（需 TAVILY_API_KEY）。"
             ),
             inputSchema={
