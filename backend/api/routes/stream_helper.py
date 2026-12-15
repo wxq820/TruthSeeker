@@ -16,12 +16,27 @@ from core.tokens import resolve_usage
 logger = logging.getLogger("truthseeker.stream")
 
 _manager = None
+_last_tool_calls: list[dict] = []
+
+
+def set_last_tool_calls(calls: list[dict]) -> None:
+    """C3: 流式调用结束后写回 tool_calls，供 agent loop 读取。"""
+    global _last_tool_calls
+    _last_tool_calls = calls
+
+
+def get_last_tool_calls() -> list[dict]:
+    return list(_last_tool_calls)
+
 
 def set_manager(manager):
     global _manager
     _manager = manager
 
-async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
+async def _stream_model(
+    task_id: str, model_info: dict, messages: list, tools: list | None = None
+) -> str:
+    """流式调用模型。tools 为 OpenAI tools 数组（C3 agent loop 传入）。"""
     vendor = model_info.get("vendor", "unknown")
     if isinstance(vendor, bool):
         vendor = "unknown"
@@ -38,6 +53,7 @@ async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
         base_url = base_url or settings.OPENAI_BASE_URL
     logger.debug(f"流式调用: vendor={vendor}, model={model_name}")
     if not api_key:
+        set_last_tool_calls([])
         error_msg = f"[错误] {model_name} 的 API Key 未设置"
         if _manager:
             await _manager.send_message(task_id, {"type": "streaming", "content": error_msg, "is_error": True, "vendor": vendor, "model_name": model_name})
@@ -48,6 +64,7 @@ async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
         from api.routes.tasks import _call_model
         return await _call_model(model_info, messages)
     if not base_url or not base_url.strip():
+        set_last_tool_calls([])
         error_msg = f"[错误] {model_name} 的 API 端点未设置"
         if _manager:
             await _manager.send_message(task_id, {"type": "streaming", "content": error_msg, "is_error": True, "vendor": vendor, "model_name": model_name})
@@ -59,9 +76,12 @@ async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
     url = f"{base}/chat/completions"
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     payload = {"model": model_name, "messages": messages, "temperature": TEMPERATURE, "max_tokens": MAX_TOKENS, "stream": True}
-    logger.info(f"流式请求: url={url}, model={model_name}")
+    if tools:
+        payload["tools"] = tools
+    logger.info(f"流式请求: url={url}, model={model_name}, tools={len(tools) if tools else 0}")
     accumulated_content = ""
     stream_last_usage = None
+    accumulated_tool_calls: list[dict] = []
     try:
         async with httpx.AsyncClient(timeout=120) as client:
             async with client.stream("POST", url, headers=headers, json=payload) as response:
@@ -90,6 +110,22 @@ async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
                                     accumulated_content += chunk
                                     if _manager:
                                         await _manager.send_message(task_id, {"type": "streaming", "content": chunk, "is_error": False, "vendor": vendor, "model_name": model_name})
+                                # C3: 累积流式 tool_calls（按 index 合并 arguments 分片）
+                                for tc_delta in delta.get("tool_calls", []) or []:
+                                    idx = tc_delta.get("index", 0)
+                                    while len(accumulated_tool_calls) <= idx:
+                                        accumulated_tool_calls.append(
+                                            {"id": "", "type": "function",
+                                             "function": {"name": "", "arguments": ""}}
+                                        )
+                                    slot = accumulated_tool_calls[idx]
+                                    if tc_delta.get("id"):
+                                        slot["id"] = tc_delta["id"]
+                                    func_delta = tc_delta.get("function", {}) or {}
+                                    if func_delta.get("name"):
+                                        slot["function"]["name"] += func_delta["name"]
+                                    if func_delta.get("arguments"):
+                                        slot["function"]["arguments"] += func_delta["arguments"]
                             # A6: 部分中转站在最后一个 chunk 里附带 usage
                             if "usage" in data:
                                 stream_last_usage = data
@@ -128,10 +164,11 @@ async def _stream_model(task_id: str, model_info: dict, messages: list) -> str:
             return error_msg
     if _manager:
         await _manager.send_message(task_id, {"type": "stream_end"})
-    # A6: 流式结束写回 usage（真实 usage 优先，缺失则估算），tasks.py 读取后落库
-    from api.routes.tasks import get_last_call_usage, set_last_call_usage
+    # A6/C3: 流式结束写回 usage 与 tool_calls（真实 usage 优先，缺失则估算）
+    from api.routes.tasks import get_last_call_usage, set_last_call_usage  # noqa: PLC0415
 
     set_last_call_usage(resolve_usage(stream_last_usage, messages, accumulated_content))
+    set_last_tool_calls([tc for tc in accumulated_tool_calls if tc["function"]["name"]])
     logger.info(
         f"流式用量: model={model_name}, total={get_last_call_usage().total_tokens}, "
         f"estimated={not get_last_call_usage().is_real}"

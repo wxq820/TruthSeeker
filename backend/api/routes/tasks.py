@@ -16,7 +16,9 @@ from api.routes.models import _storage as models_storage_crypto
 from api.routes.models import models_storage
 
 # 从 stream_helper 导入 manager 设置函数
-from api.routes.stream_helper import _stream_model, set_manager
+from api.routes.stream_helper import _stream_model, get_last_tool_calls, set_manager
+from core.agent_loop import ModelReply, agent_loop
+from core.config import settings
 from core.crypto_storage import resolve_api_key
 from core.prompt_engine import get_prompt_engine
 from core.tokens import Usage, resolve_usage
@@ -33,6 +35,9 @@ router = APIRouter()
 
 # 最近一次 _call_model 的 token 用量（供调用方写入 tasks/DB；A6）
 _last_call_usage: Usage = Usage()
+
+# 最近一次 Agent 循环结果（C3，供工具调用记录落库）
+_last_agent_result = None
 
 
 def get_last_call_usage() -> Usage:
@@ -498,8 +503,12 @@ async def run_debate(task_id: str):
                         user_intervention=current_modify
                     )
 
-                # 流式调用 AI 模型并实时推送
-                content = await _stream_model(task_id, model_info, messages)
+                # 流式调用 AI 模型并实时推送（C3: 默认走 Agent 循环，可用 USE_AGENT_LOOP=false 切回）
+                if settings.USE_AGENT_LOOP:
+                    content = await _agent_speech(task_id, model_info, messages)
+                else:
+                    content = await _stream_model(task_id, model_info, messages)
+                    globals()["_last_agent_result"] = None
 
                 # 保存响应（A6：usage 优先，无则本地估算；同时写入 token_usage 表）
                 is_error = content.startswith("[错误]") or content.startswith("[调用失败]")
@@ -550,6 +559,26 @@ async def run_debate(task_id: str):
                     round_num,
                     model_idx,
                 )
+
+                # C3: 落库 Agent 循环产生的工具调用记录
+                if settings.USE_AGENT_LOOP and _last_agent_result is not None:
+                    tool_calls_for_db = [
+                        {
+                            "tool_name": r.tool_name,
+                            "arguments": {},
+                            "result": r.result if r.success else r.error,
+                            "is_error": not r.success,
+                        }
+                        for r in _last_agent_result.tool_results
+                    ]
+                    _db_persist(
+                        f"save_tool_calls(task={task_id}, round={round_num})",
+                        get_db().save_tool_calls,
+                        task_id,
+                        tool_calls_for_db,
+                        round_num,
+                        model_idx,
+                    )
 
                 # 通知流式完成（model_response 触发前端合并到同一 bubble）
                 await manager.send_message(task_id, {
@@ -665,6 +694,49 @@ async def run_debate(task_id: str):
             "error": str(e),
             "task_id": task_id
         })
+
+
+async def _agent_speech(task_id: str, model_info: dict, messages: list) -> str:
+    """C3: 通过 Agent 循环生成一次模型发言。
+
+    model_caller 复用 _stream_model（保留流式 UX），并把流式返回的 tool_calls
+    转成 ModelReply。ToolRegistry 当前未接真实 MCP（Windows stdio 限制），
+    因此默认只有工具描述被传给模型；模型不发起 tool_calls 时一轮即收敛。
+    """
+    from api.routes.stream_helper import set_last_tool_calls
+    from core.tool_registry import ToolRegistry
+
+    registry = ToolRegistry()  # C1 抽象；C4 接入 MCP server 后替换
+
+    async def caller(loop_messages: list, openai_tools: list) -> ModelReply:
+        set_last_tool_calls([])
+        # 兼容旧版 _stream_model mock（部分测试/调用方签名无 tools 参数）：
+        # 用 try/except TypeError 回退，工具描述仍由 agent_loop 管理。
+        try:
+            text = await _stream_model(task_id, model_info, loop_messages, tools=openai_tools)
+        except TypeError as exc:
+            if "unexpected keyword argument 'tools'" not in str(exc):
+                raise
+            text = await _stream_model(task_id, model_info, loop_messages)
+        return ModelReply(text=text, tool_calls=get_last_tool_calls())
+
+    result = await agent_loop(
+        messages,
+        caller,
+        tool_registry=registry,
+        max_steps=settings.AGENT_MAX_STEPS,
+    )
+    # 记录工具调用数供后续落库（C4 完善）
+    logger.info(
+        "agent speech: model=%s steps=%d tool_calls=%d converged=%s",
+        model_info.get("model_name", ""),
+        result.steps,
+        result.tool_call_count,
+        result.converged_naturally,
+    )
+    global _last_agent_result
+    _last_agent_result = result
+    return result.text
 
 
 async def _call_model(model_info: dict, messages: list) -> str:

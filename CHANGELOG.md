@@ -271,6 +271,11 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段C/C3: Agent 循环骨架 - 模型→工具→结果→模型,run_debate默认走agent_loop可切换,工具调用落库
+  - 新增: `backend/core/agent_loop.py` + `tests/test_agent_loop.py`(9用例) + `tests/test_tool_calls_db.py`(4用例)
+  - 更新: `tasks.py` 新增 `_agent_speech()` 与 `USE_AGENT_LOOP` 开关；`stream_helper.py` 支持 tools 参数与流式 tool_calls 累积
+  - 更新: `database.py` 新增 `tool_calls` 表与读写方法；`config.py`/`.env.example` 新增配置项
+  - 验证: `pytest -q` 349 passed，`ruff check .` 通过，`test_debate_schedule.py` 6 passed
 - 阶段C/C2: 搜索工具实现（可插拔） - mock/wikipedia/tavily 三后端 / 统一返回结构 / 配置切换 / 真实 Wikipedia 调用记录
   - 新增: `truthseeker_tools/tools/{search,registry}.py` + `tools/backends/{mock,wikipedia,tavily}.py`
   - 更新: MCP server 接入 `web_search` 工具；`tests/conftest.py` 加入 server 路径

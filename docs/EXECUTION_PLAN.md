@@ -841,7 +841,7 @@ SEARCH_BACKEND=wikipedia pytest -q tests/test_search_backend.py -k wikipedia
 
 ---
 
-### C3 · Agent 循环骨架
+### C3 · Agent 循环骨架 ✅ 已完成 (2026-12-15)
 
 **目标**：把 `_call_model` 升级为 `_agent_loop`，实现"模型 → 工具 → 结果 → 模型"的基本循环。
 
@@ -872,14 +872,23 @@ pytest -q tests/test_debate_schedule.py   # 回归：原有调度逻辑不受影
 ```
 
 **完成标准**
-- [ ] `_agent_loop` 支持"不发工具调用直接返回"的路径（自然收敛）
-- [ ] 支持"发工具调用 → 拿到结果 → 再次调用模型"的多步路径
-- [ ] 多步路径下最终发言内容包含工具返回的信息（测试断言）
-- [ ] `run_debate` 默认走 `_agent_loop`，但可用环境变量切回 `_call_model`（便于对比实验）
-- [ ] 工具调用记录落库（`ToolCallRecord` → 新表或复用 `model_responses` 加字段）
-- [ ] 现有 `test_debate_schedule.py` 全绿
+- [x] `_agent_loop` 支持"不发工具调用直接返回"的路径（自然收敛）
+- [x] 支持"发工具调用 → 拿到结果 → 再次调用模型"的多步路径
+- [x] 多步路径下最终发言内容包含工具返回的信息（测试断言）
+- [x] `run_debate` 默认走 `_agent_loop`，但可用环境变量切回 `_call_model`（便于对比实验）
+- [x] 工具调用记录落库（`tool_calls` 新表，按 task/round/model 索引）
+- [x] 现有 `test_debate_schedule.py` 全绿
 
 **测试要点**：mock 模型第 1 次返回带 `tool_calls`，第 2 次返回最终文本。断言：模型被调用 2 次、工具被调用 1 次、最终文本包含工具返回的关键词。
+
+**实施记录 (2026-12-15)**：
+- `backend/core/agent_loop.py`：`ModelReply` / `AgentResult` / `agent_loop()`，通过可注入 `model_caller` 与 `ToolRegistry` 解耦；自然收敛 + 步数上限 + OpenAI/Anthropic tool_call 格式兼容。
+- `backend/api/routes/tasks.py`：新增 `_agent_speech()`，`run_debate` 默认走 agent loop，`USE_AGENT_LOOP=false` 切回旧的 `_stream_model`；兼容旧版 mock 签名（无 tools 参数时自动回退）。
+- `backend/api/routes/stream_helper.py`：`_stream_model` 增加可选 `tools` 参数，累积流式 tool_calls delta，新增 `get_last_tool_calls()` / `set_last_tool_calls()`。
+- `backend/db/database.py`：新增 `tool_calls` 表 + `save_tool_calls()` / `get_task_tool_calls()`，结果截断 4000 字符。
+- `backend/core/config.py` / `.env.example`：新增 `USE_AGENT_LOOP`（默认 true）与 `AGENT_MAX_STEPS`（默认 8）。
+- 测试：`test_agent_loop.py` 9 用例 + `test_tool_calls_db.py` 4 用例；全量 **349 passed**，`ruff check .` 通过，`test_debate_schedule.py` 6 passed。
+- 诚实边界：当前 `ToolRegistry` 为空（无真实工具桥接，Windows stdio 限制见 C1），模型发起 tool_calls 会得到"工具错误"提示；C4 完善降级逻辑，后续可接入 MCP client 真实的 `web_search`。
 
 ---
 

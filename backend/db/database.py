@@ -194,6 +194,26 @@ class Database:
                 ON token_usage(task_id)
             """)
 
+            # C3: Agent 循环的工具调用记录
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS tool_calls (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    task_id TEXT NOT NULL,
+                    round_num INTEGER DEFAULT 0,
+                    model_index INTEGER DEFAULT 0,
+                    tool_name TEXT NOT NULL,
+                    arguments TEXT DEFAULT '{}',
+                    result TEXT,
+                    is_error INTEGER DEFAULT 0,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (task_id) REFERENCES tasks(task_id)
+                )
+            """)
+            cursor.execute("""
+                CREATE INDEX IF NOT EXISTS idx_tool_calls_task
+                ON tool_calls(task_id)
+            """)
+
             # 数据库迁移：为现有对话表添加 is_pinned 字段（如果不存在）
             cursor.execute("PRAGMA table_info(conversations)")
             columns = [row[1] for row in cursor.fetchall()]
@@ -398,6 +418,60 @@ class Database:
         except Exception as e:
             logger.error(f"Failed to get token usage: {e}")
             return empty
+
+    def save_tool_calls(
+        self,
+        task_id: str,
+        calls: List[Dict],
+        round_num: int = 0,
+        model_index: int = 0,
+    ) -> bool:
+        """C3: 批量保存 Agent 循环产生的工具调用记录。"""
+        if not calls:
+            return True
+        try:
+            import json
+
+            now = datetime.now().isoformat()
+            with self.get_connection() as conn:
+                conn.executemany(
+                    """
+                    INSERT INTO tool_calls
+                    (task_id, round_num, model_index, tool_name, arguments,
+                     result, is_error, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    [
+                        (
+                            task_id,
+                            round_num,
+                            model_index,
+                            call.get("tool_name", ""),
+                            json.dumps(call.get("arguments", {}), ensure_ascii=False),
+                            str(call.get("result", ""))[:4000],
+                            int(call.get("is_error", False)),
+                            now,
+                        )
+                        for call in calls
+                    ],
+                )
+            return True
+        except Exception as e:
+            logger.error(f"Failed to save tool calls: {e}")
+            return False
+
+    def get_task_tool_calls(self, task_id: str) -> List[Dict]:
+        """C3: 按 task 查询工具调用记录。"""
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.execute(
+                    "SELECT * FROM tool_calls WHERE task_id = ? ORDER BY id",
+                    (task_id,),
+                )
+                return [dict(row) for row in cursor.fetchall()]
+        except Exception as e:
+            logger.error(f"Failed to get tool calls: {e}")
+            return []
 
     def get_task_responses(self, task_id: str) -> List[Dict]:
         """获取任务的所有模型响应"""

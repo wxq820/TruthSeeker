@@ -102,6 +102,16 @@ class Settings:
         return self._get_bool("DEBUG_MODE", False)
 
     @property
+    def USE_AGENT_LOOP(self) -> bool:
+        """C3: 辩论主流程是否走 Agent 循环；false 时退回旧的直接调用。"""
+        return self._get_bool("USE_AGENT_LOOP", True)
+
+    @property
+    def AGENT_MAX_STEPS(self) -> int:
+        """C3/C4: Agent 循环最大步数，默认 8。"""
+        return self._get_int("AGENT_MAX_STEPS", 8)
+
+    @property
     def DATA_DIR(self) -> Path:
         return Path(self._get("DATA_DIR", str(_PROJECT_ROOT / "data")))
 
