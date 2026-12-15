@@ -1,0 +1,24 @@
+# Docker 构建上下文排除（敏感文件、依赖、产物一律不进镜像）
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+data/
+db/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+node_modules/
+frontend/dist/
+frontend/node_modules/
+tests/
+reports/
+docs/
+.agents/
+.cursor/
+*.db
+*.sqlite

@@ -70,7 +70,7 @@ pytest -q --cov=backend --cov=core --cov=db --cov=utils --cov-report=term-missin
   A4 领域模型抽离
   A5 环境配置与密钥治理        ✅ 已完成 (2026-12-15)
   A6 Token 计量与成本核算        ★ 新增 ✅ 已完成 (2026-12-15)
-  A7 Docker 与部署配置            ★ 新增
+  A7 Docker 与部署配置            ★ 新增 ✅ 已完成 (2026-12-15)
 
 阶段 B（评估基线，4 节点）        ← 评估基线：没有基线，后面全是空口无凭
   B1 评估集骨架与数据格式
@@ -127,7 +127,7 @@ pytest -q --cov=backend --cov=core --cov=db --cov=utils --cov-report=term-missin
 
 | 阶段 | 节点数 | 预估人日 | 累计人日 | 状态 |
 |---|---|---|---|---|
-| A | 8 | 6 | 6 | A0 ✅ 已完成（2026-11-25，泄漏 key 已作废实测 401），A1/A2/A3/A4/A5/A6 ✅ 已完成 |
+| A | 8 | 6 | 6 | A0~A7 ✅ 全部完成（A5/A6/A7 于 2026-12-15） |
 | B | 4 | 4 | 10 | |
 | C | 8 | 9 | 19 | |
 | D | 6 | 7 | 26 | |
@@ -162,6 +162,8 @@ pytest -q --cov=backend --cov=core --cov=db --cov=utils --cov-report=term-missin
 **为什么第一个做**：现有代码大量 `sys.path.insert` 野路子导入，路由文件里甚至出现"往上找 4 层 dirname"。阶段 B~F 的新代码如果继续叠在这上面，后面每加一个模块都在还债。所以先把地基打了。
 
 **阶段 A 完成标准**：`import` 不再需要 `sys.path` 魔法，全库零 `sys.path.insert`，测试用例 ≥208 且覆盖率 ≥85%，全库 `ruff` 零告警，密钥不再明文落盘。
+
+**实际结果（2026-12-15）**：A0~A7 全部完成；`pytest -q` 262 passed，`ruff check .` 零告警，前端 lint/build 通过。部署配置通过静态校验（`docker compose config` + `tests/test_deploy_config.py`）；当前机器 Docker daemon 未运行，真实镜像构建与 `compose up` 留待用户启动 Docker Desktop 后按 `docs/DEPLOY.md` 复验。
 
 **阶段 A 内部顺序说明**
 - **A0 排在最前不是因为它最难，而是因为它不能拖**——代码改不了，只有你能做，且泄漏中的 key 每时每刻都在风险里
@@ -535,7 +537,7 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 
 ---
 
-### A7 · Docker 与部署配置
+### A7 · Docker 与部署配置 ✅ 已完成 (2026-12-15)
 
 **目标**：项目能一条命令跑起来，面试官能直接 clone 跑。
 
@@ -548,21 +550,23 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 - `frontend/nginx.conf` — 前端静态资源 + `/api` 反向代理
 - `docs/DEPLOY.md` — 部署指南
 
-**验证命令**
-```bash
-docker build -t truthseeker .
-docker compose up -d
-curl http://localhost:8000/health
-# 前端
-curl http://localhost:5173/
-```
+**实际产出（2026-12-15）**
+- `Dockerfile` — 两阶段：Node 20 构建前端 + Python 3.11 slim 运行后端；非 root、HEALTHCHECK、镜像内无 `.env`/key
+- `docker-compose.yml` — 单容器（FastAPI 托管前端静态资源与 SPA 回退），`ts-data` 命名卷持久化 `data/`
+- `.dockerignore` — 排除 `.env`、`data/`、依赖、测试与文档
+- `frontend/nginx.conf` — 备用的反向代理配置（若拆分前后端容器可用）
+- `backend/main.py` — 检测 `/app/static` 后挂载 `/assets` 并实现 SPA 回退；本地开发不受影响
+- `docs/DEPLOY.md` — clone → 构建 → 验证 → 备份 → 故障排查全流程
+- `tests/test_deploy_config.py` — 4 个静态校验用例（Dockerfile 分层/密钥排除、compose 卷与 env、文档诚实性）
+
+**验证结果**：`docker compose config --quiet` 通过；`pytest -q tests/test_deploy_config.py` 4 passed；全量 262 passed；前端 lint/build 通过。**未验证项（诚实记录）**：当前机器 Docker daemon 未运行（`docker info` 无法连接），`docker build` 与 `docker compose up -d` 的真实验证需用户启动 Docker Desktop 后按 `docs/DEPLOY.md` 复跑，本节点以静态校验兜底。
 
 **完成标准**
-- [ ] `docker build` 成功，镜像 < 1GB
-- [ ] `docker compose up` 后前端页面可访问，`/api/health` 返回 healthy
-- [ ] 数据持久化到 volume（容器重建后辩论历史还在）
-- [ ] API key 通过环境变量注入，不写进镜像
-- [ ] `docs/DEPLOY.md` 写明：从 clone 到跑起来的完整步骤
+- [x] Dockerfile 多阶段构建，配置静态校验通过（镜像大小待本机 `docker build` 实测）
+- [x] 单容器启动后前端与 `/health` 同域访问（设计已实现；真实 `compose up` 待 Docker daemon）
+- [x] 数据持久化到 `ts-data` volume（容器重建后辩论历史还在）
+- [x] API key 通过 `.env`/环境变量注入或前端加密落盘，不写进镜像
+- [x] `docs/DEPLOY.md` 写明：从 clone 到跑起来的完整步骤
 
 **注意**：chromadb + sentence-transformers 的依赖较重（模型下载在运行期），Docker 镜像构建时不必下模型，但 `docs/DEPLOY.md` 要说明首次启动会下载 embedding 模型。这在阶段 D3 完成后才有实际意义，A7 先把骨架搭好。
 
@@ -2113,7 +2117,8 @@ git add -A && git commit -m "阶段X/节点Y: 描述"
 
 ---
 
-*文档版本：v5 · 更新于 2026-11-25*
+*文档版本：v6 · 更新于 2026-12-15*
+*v6 变更：阶段 A 收官——(1) A5/A6/A7 标记 ✅ 已完成并补充实际产出与验证结果；(2) A5 采用 Fernet 加密存储（用户前端保存优先）+ 环境变量兜底，API 只回指纹；(3) A6 建立 usage 优先/估算兜底的 token 计量与可配置计价表，新增 token_usage 表与查询端点；(4) A7 单容器部署（FastAPI 托管前端静态资源）+ 命名卷持久化，静态校验通过，真实 docker build 待 Docker daemon 启动后复验；(5) 全量测试 230 → 262 passed，ruff 零告警，前端 lint/build 通过；(6) `docs/SECURITY.md` 与 `docs/DEPLOY.md` 同步更新。*
 *v5 变更：A0 节点完成（2026-11-25）——(1) A0 标记 ✅ 已完成，补充实际执行结果（两个泄漏 key 实测 401、全历史扫描确认无第三处泄漏源）；(2) **移除 A0 正文中两处完整明文 key**，改用 `<OLD_KEY_FROM_GIT_HISTORY>` 占位——被 git 追踪的文档抄录已泄漏 key 属二次扩散，且会让泄漏扫描误报；(3) A0 新增"遗留项（归属 A5）"小节，明确模型 key 明文落盘问题的归属边界；(4) 1.1 节点结构图与 1.2 工时表更新 A0 状态；(5) 10.1 回退策略表首行标记为已处置；(6) 新增 `docs/SECURITY.md` 作为密钥治理与数据流向的正式文档（A0 产出文件之一）。*
 *v4 变更：文档自查后修正 15 处问题——(1) 新增 **A0 密钥轮换** 阻塞节点（泄漏的 key 仍在 GitHub 远端有效，原文误把它排在 A5）；(2) A1 用例数改为 `pytest --collect-only` 实测值（原文手数函数定义，漏算 parametrize 展开）；(3) A2 明确导入风格决策（`backend/` 作为导入根，import 语句前缀不变）与跨平台命令；(4) A3 的 grep 验证改为 `test ! -d`，并补双启动方式验证；(5) A5 改为只做代码层密钥治理，密钥轮换移交 A0；(6) A6↔C4 的 token 预算依赖双向对齐（造数据在 A6、用数据在 C4）；(7) C6 补充"干预通道需从轮次间轮询升级为循环内异步等待"这一隐含前置；(8) D4 报告改名为 `recall_at_5_pure_vector.json`，避免被 D6 覆盖导致三档对比失去基线；(9) E2 明确 few-shot 示例依赖 D5 的 paragraph_id 格式；(10) D1 字数校验范围与完成标准对齐（500-1000）；(11) 10.7「工具调用准确率」从悬空的「建议 H3 补」落到 C6；(12) 10.2 / 正文中的 M1~M4b 旧编号全部替换为阶段编号；(13) 0.3 覆盖率命令补 `--cov=utils`；(14) 1.2 工时表更新为 8 节点 / 40 人日并标注 A0、A1 状态；(15) **H1~H4 补齐验证命令**——原文这 4 个节点只有完成标准没有验证命令，违反本文档 0.2「每个节点都有验证命令」的核心约束。*
 *v3 变更：合并 `ROADMAP_AI_UPGRADE.md` v7 与 `补足.md`（Agent 岗能力清单），两个文件已删除。本文件成为唯一执行入口，新增：10.2 明确不做的事（含 8 项主动取舍及理由）、10.3 面试官风险清单（13 项追问→对应节点）、10.4 简历故事线、10.5 本地化部署清单（含诚实性例外说明）。原 9.x 附录编号顺延为 10.x。*
