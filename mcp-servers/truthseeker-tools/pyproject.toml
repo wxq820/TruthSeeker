@@ -1,0 +1,19 @@
+[project]
+name = "truthseeker-tools"
+version = "0.1.0"
+description = "TruthSeeker 自研聚合 MCP server（阶段 C1 骨架）"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp==0.9.1",
+]
+
+[project.scripts]
+truthseeker-tools = "truthseeker_tools.server:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["truthseeker_tools*"]

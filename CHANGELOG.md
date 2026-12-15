@@ -271,4 +271,10 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段C/C1: MCP 协议边界与工具抽象 - tool_spec 双格式转换 / tool_registry 校验与并发分发 / mcp_client 桥接 / 自研 server 骨架
+  - 依赖: `requirements.txt` 锁定 `mcp==0.9.1`（兼容 pydantic 2.5.3）
+  - 新增: `backend/core/{tool_spec,tool_registry,mcp_client}.py`
+  - 新增: `mcp-servers/truthseeker-tools/`（独立包 + ping 工具 + README）
+  - 新增: `tests/test_{tool_spec,tool_registry,mcp_client}.py`（26 个用例）
+  - 验证: `pytest -q` 325 passed，`ruff check .` 通过
 - 阶段B/B4: 基线报告生成模块 - 维度兼容映射/能力基线与系统基线口径区分/dry-run报告验证

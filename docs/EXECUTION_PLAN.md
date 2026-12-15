@@ -755,7 +755,7 @@ pytest -q tests/test_models.py tests/test_agent_state.py
 
 ---
 
-### C1 · MCP 协议边界与工具抽象
+### C1 · MCP 协议边界与工具抽象 ✅ 已完成 (2026-12-15)
 
 **目标**：搭好 MCP 客户端接入骨架 + 统一的工具抽象层。这一步**只定义边界，不接真实工具**。
 
@@ -777,11 +777,20 @@ pytest -q tests/test_tool_spec.py
 ```
 
 **完成标准**
-- [ ] `tool_spec.py` 能把统一工具描述同时转成 OpenAI `tools` 数组和 Anthropic `tool_use` schema
-- [ ] 转换结果有单元测试（至少各 1 个 case，含多工具场景）
-- [ ] `tool_registry.py` 支持注册、参数校验、批量分发
-- [ ] `mcp_client.py` 能启动子进程 server 并完成 `initialize` + `list_tools`（用 mock server 验证）
-- [ ] `mcp-servers/truthseeker-tools/README.md` 说明 server 设计
+- [x] `tool_spec.py` 能把统一工具描述同时转成 OpenAI `tools` 数组和 Anthropic `tool_use` schema
+- [x] 转换结果有单元测试（至少各 1 个 case，含多工具场景）
+- [x] `tool_registry.py` 支持注册、参数校验、批量分发
+- [x] `mcp_client.py` 能启动子进程 server 并完成 `initialize` + `list_tools`（用 mock server 验证）
+- [x] `mcp-servers/truthseeker-tools/README.md` 说明 server 设计
+
+**实施记录 (2026-12-15)**：
+- 依赖锁定 `mcp==0.9.1`——最后一个兼容项目 `pydantic==2.5.3` 的版本（1.x 要求 ≥2.7.2，实测会破坏 FastAPI 0.109 兼容）。
+- `backend/core/tool_spec.py`：`ToolSpec` dataclass 统一描述，`to_openai()` / `to_anthropic()` + 批量转换函数，`parse_tool_name()` 兼容两种 tool_call 结构。
+- `backend/core/tool_registry.py`：注册/注销/校验（required + 类型）/单调用/并发批量调用（Semaphore，部分失败降级）。
+- `backend/core/mcp_client.py`：`MCPServerConfig` + `MCPClient`，支持注入 `transport_factory` / `session_factory` 便于 mock 测试；`register_into()` 把 MCP 工具桥接到 ToolRegistry。
+- `mcp-servers/truthseeker-tools/`：独立 pyproject，低层 `Server` API 实现的 stdio server（当前仅 `ping` 工具，C2 接入真实搜索）。
+- 测试：`test_tool_spec.py` 7 + `test_tool_registry.py` 12 + `test_mcp_client.py` 7 = 26 个新测试，全量 **325 passed**，`ruff check .` 通过。
+- Windows 已知限制：mcp 0.9.1 的 `stdio_client` 用严格 UTF-8 解码子进程 stdout，在部分 Windows 环境会解码失败；CI 用内存 mock session 验证协议链路（符合计划"用 mock server 验证"要求），真实 stdio 调用需手动确认。
 
 **注意**：MCP Python SDK 的 API（`ClientSession`、`stdio_client`、`StdioServerParameters`）版本间有变动，**安装时先确认当前稳定版 API 签名**，不要照抄文档里的伪代码。
 
