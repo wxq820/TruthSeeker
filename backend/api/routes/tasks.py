@@ -304,6 +304,13 @@ async def get_token_usage(task_id: str):
     return get_db().get_task_token_usage(task_id)
 
 
+@router.get("/{task_id}/trace")
+async def get_task_trace(task_id: str):
+    """C7: 获取任务完整 Agent 决策轨迹（可离线回放）。"""
+    events = get_db().get_task_trace(task_id)
+    return {"task_id": task_id, "events": events, "count": len(events)}
+
+
 @router.post("/{task_id}/start")
 async def start_task(task_id: str):
     """启动辩论任务"""
@@ -810,8 +817,24 @@ async def _agent_speech(task_id: str, model_info: dict, messages: list) -> str:
     """
     from api.routes.stream_helper import set_last_tool_calls
     from core.tool_registry import ToolRegistry
+    from core.trace import TraceRecorder
 
     registry = ToolRegistry()  # C1 抽象；C4 接入 MCP server 后替换
+
+    # C7: trace sink —— 落库 + 实时推送到前端
+    def trace_sink(event) -> None:
+        _db_persist("save_trace_event", get_db().save_trace_event, event)
+        asyncio.create_task(
+            manager.send_message(
+                task_id, {"type": "trace", "task_id": task_id, "event": event.to_dict()}
+            )
+        )
+
+    recorder = TraceRecorder(
+        task_id=task_id,
+        model_name=model_info.get("model_name", ""),
+        sinks=[trace_sink],
+    )
 
     async def caller(loop_messages: list, openai_tools: list) -> ModelReply:
         set_last_tool_calls([])
@@ -834,6 +857,7 @@ async def _agent_speech(task_id: str, model_info: dict, messages: list) -> str:
         max_concurrent_tools=settings.AGENT_MAX_CONCURRENT_TOOLS,
         permission_callback=make_permission_callback(task_id),
         state_callback=make_state_callback(task_id),
+        trace_recorder=recorder,
     )
     # C4: 记录终止原因与验证状态
     logger.info(

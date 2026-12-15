@@ -1,4 +1,4 @@
-"""
+﻿"""
 Agent 循环（C3 骨架 + C4 终止/降级）。
 
 三层终止条件：
@@ -19,6 +19,7 @@ import asyncio
 import json
 import logging
 import re
+import time
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
@@ -26,6 +27,7 @@ from core.errors import AgentError
 from core.tokens import check_budget, estimate_messages_tokens
 from core.tool_registry import ToolCallRequest, ToolCallResult, ToolRegistry
 from core.tool_spec import ToolSpec
+from core.trace import STATUS_ERROR, STATUS_SUCCESS, STATUS_TIMEOUT, TraceRecorder
 
 logger = logging.getLogger("truthseeker.agent_loop")
 
@@ -113,6 +115,7 @@ async def agent_loop(
     max_concurrent_tools: int = 5,
     permission_callback: Optional[PermissionCallback] = None,
     state_callback: Optional[StateCallback] = None,
+    trace_recorder: Optional[TraceRecorder] = None,
 ) -> AgentResult:
     """运行一个 Agent 循环（C4 增强版）。
 
@@ -127,6 +130,7 @@ async def agent_loop(
         max_concurrent_tools: 单次响应内工具调用并发上限（C5）
         permission_callback: C6 mutating 工具的用户确认回调；未提供时拒绝所有 mutating
         state_callback: C6 状态通知（进入/退出 WAITING_TOOL_PERMISSION）
+        trace_recorder: C7 决策轨迹记录器；每层关键步骤写入
 
     Returns:
         AgentResult，含终止原因、验证状态、token 用量
@@ -171,6 +175,17 @@ async def agent_loop(
 
         tool_registry.confirmation_hook = confirmation_hook
 
+    def _finish(**kwargs: Any) -> AgentResult:
+        """调用 _finalize 并写 finalize trace。"""
+        result = _finalize(**kwargs)
+        if trace_recorder:
+            trace_recorder.add_finalize(
+                step=kwargs.get("steps", 0),
+                text=result.text,
+                termination=result.termination,
+            )
+        return result
+
     tool_calls_total = 0
     all_tool_results: List[Any] = []
     hint_injected = False
@@ -182,7 +197,7 @@ async def agent_loop(
         used = estimate_messages_tokens(conversation)
         if not check_budget(used, token_budget):
             logger.info("Agent terminated by token budget: %d >= %d", used, token_budget)
-            return _finalize(
+            return _finish(
                 text=reply_text_safe(conversation, "已达到 token 预算上限，停止进一步查证。"),
                 steps=step - 1,
                 tool_call_count=tool_calls_total,
@@ -193,11 +208,21 @@ async def agent_loop(
                 used_tokens=used,
             )
 
+        model_start = time.monotonic()
         reply = await _safe_model_call(model_caller, conversation, tool_specs_openai)
+        model_elapsed_ms = int((time.monotonic() - model_start) * 1000)
+        if trace_recorder:
+            trace_recorder.add_model_call(
+                step=step,
+                messages=conversation,
+                reply_text=reply.text,
+                elapsed_ms=model_elapsed_ms,
+                error=reply.error,
+            )
 
         # 模型 API 报错：标注错误，辩论不中断
         if reply.error:
-            return _finalize(
+            return _finish(
                 text=reply.text or f"[模型调用失败] {reply.error}",
                 steps=step,
                 tool_call_count=tool_calls_total,
@@ -221,7 +246,7 @@ async def agent_loop(
                 conversation.append({"role": "user", "content": VERIFICATION_HINT})
                 continue  # 兜底提示占一步；步数上限仍生效
 
-            return _finalize(
+            return _finish(
                 text=reply.text,
                 steps=step,
                 tool_call_count=tool_calls_total,
@@ -265,9 +290,32 @@ async def agent_loop(
             async with semaphore:
                 return await _call_with_retry(tool_registry, req, retry_delay)
 
+        tool_start = time.monotonic()
         results = await asyncio.gather(*(_bounded_call(req) for req in requests))
+        tool_elapsed_ms = int((time.monotonic() - tool_start) * 1000)
         tool_calls_total += len(results)
         all_tool_results.extend(results)
+
+        # C7: 每个工具的调用与结果写入 trace（含耗时、状态、失败原因）
+        if trace_recorder:
+            for req, result in zip(requests, results):
+                trace_recorder.add_tool_call(
+                    step=step,
+                    tool_name=req.tool_name,
+                    tool_args=req.arguments,
+                    status=STATUS_SUCCESS if result.success else STATUS_ERROR,
+                )
+                status = STATUS_SUCCESS if result.success else (
+                    STATUS_TIMEOUT if "timeout" in str(result.error).lower() else STATUS_ERROR
+                )
+                trace_recorder.add_tool_result(
+                    step=step,
+                    tool_name=req.tool_name,
+                    result=result.result,
+                    elapsed_ms=tool_elapsed_ms,  # 同批并发，批次耗时分摊到每个工具
+                    status=status,
+                    error=result.error,
+                )
 
         # C4: 注入"工具不可用"提示（只在第一次失败时）
         failed = [r for r in results if not r.success]
@@ -294,7 +342,7 @@ async def agent_loop(
 
     # 步数耗尽
     used = estimate_messages_tokens(conversation)
-    return _finalize(
+    return _finish(
         text=reply_text_safe(conversation, "[Agent 达到最大步数，未产生最终结论]"),
         steps=max_steps,
         tool_call_count=tool_calls_total,

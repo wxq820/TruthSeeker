@@ -8,7 +8,8 @@ import type {
   Conversation,
   ConversationMessage,
   CreateConversationRequest,
-  SendMessageRequest
+  SendMessageRequest,
+  TraceEventData
 } from '../types';
 
 const API_BASE = '/api';
@@ -76,6 +77,12 @@ export const taskApi = {
       { method: 'POST', body: JSON.stringify({ request_id: requestId, approved }) }
     ),
   
+  // C7: Agent 决策轨迹（前端 C8 面板数据源）
+  getTrace: (taskId: string) =>
+    fetchJson<{ task_id: string; events: TraceEventData[]; count: number }>(
+      `${API_BASE}/tasks/${taskId}/trace`
+    ),
+
   delete: (taskId: string) =>
     fetchJson<{ success: boolean; message: string }>(
       `${API_BASE}/tasks/${taskId}`,

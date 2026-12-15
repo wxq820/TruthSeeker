@@ -77,6 +77,7 @@ export type WsMessageType =
   | 'intervention_acknowledged'
   | 'tool_permission_request'
   | 'tool_permission_resolved'
+  | 'trace'
   | 'user_intervention'
   | 'progress'
   | 'error'
@@ -91,6 +92,23 @@ export interface ToolPermissionRequestData {
   call_id?: string;
   step?: number;
   task_id?: string;
+}
+
+export interface TraceEventData {
+  task_id: string;
+  step: number;
+  timestamp: string;
+  phase: 'model_call' | 'tool_call' | 'tool_result' | 'finalize';
+  status: 'success' | 'error' | 'timeout' | 'skipped';
+  model_name: string;
+  reasoning_preview: string;
+  tool_name: string;
+  tool_args: Record<string, unknown>;
+  tool_result_preview: string;
+  elapsed_ms: number;
+  error_message: string | null;
+  tokens_used: number;
+  seq: number;
 }
 
 export interface WsMessage {

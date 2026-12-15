@@ -271,6 +271,14 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段C/C7: 决策轨迹记录（trace） - 四阶段全记录/耗时与token/失败原因/落库/实时推送/离线回放
+  - 新增: `backend/core/trace.py`（`TraceEvent`/`TraceRecorder`/`replay_trace`）+ `docs/TRACE.md`
+  - 新增: `tests/test_trace.py` 11用例（结构/耗时/token/失败状态/DB落库/回放/agent_loop集成/API端点）
+  - 新增: `scripts/replay_trace.py`（从 DB 或 JSON 离线回放决策路径）
+  - 新增: `agent_traces` 表；`GET /api/tasks/{id}/trace`；WebSocket `trace` 消息
+  - 新增: 前端 `TraceEventData`/`onTrace()`/`taskApi.getTrace()`（C8 面板数据源）
+  - 更新: `agent_loop.py` 新增 `trace_recorder` 注入点；`EXECUTION_PLAN.md` C7 标记完成
+  - 验证: 后端全量 `pytest -q` 407 passed，`ruff check .` 通过；前端 `npm run lint` / `npm run build` 通过
 - 阶段C/C6: 工具安全与参数治理 - 三级权限/参数白名单/循环内异步等待确认/前端弹窗/参数正确率统计
   - 新增: `backend/core/tool_security.py` + `docs/TOOL_SECURITY.md`
   - 新增: `tests/test_tool_security.py`(19) + `test_tool_permission_wait.py`(5) + `test_tool_permission_api.py`(4)

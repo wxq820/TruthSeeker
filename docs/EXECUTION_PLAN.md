@@ -1057,7 +1057,7 @@ pytest -q tests/test_tool_security.py tests/test_tool_permission_wait.py
 
 ---
 
-### C7 · 决策轨迹记录（trace）
+### C7 · 决策轨迹记录（trace） ✅ 已完成 (2026-12-15)
 
 **目标**：每次 agent 循环的每一步都被完整记录，可回放。**对应 Agent 岗能力清单「可观测：决策轨迹（trace）记录、每一步调了什么工具、耗时、失败点」。**
 
@@ -1098,12 +1098,21 @@ curl http://localhost:8000/api/tasks/<task_id>/trace
 ```
 
 **完成标准**
-- [ ] 每一步（模型调用 / 工具调用 / 工具结果 / 收敛）都有 trace 记录
-- [ ] trace 含耗时、状态、token 数
-- [ ] `GET /api/tasks/{task_id}/trace` 能返回完整轨迹
-- [ ] 一次失败的工具调用也在 trace 里，且标记了失败原因
-- [ ] trace 落库后可离线回放（有一个脚本能按 trace 重现决策路径）
-- [ ] **这个 trace 就是前端 C8 面板的数据源**，两者共用结构
+- [x] 每一步（模型调用 / 工具调用 / 工具结果 / 收敛）都有 trace 记录
+- [x] trace 含耗时、状态、token 数
+- [x] `GET /api/tasks/{task_id}/trace` 能返回完整轨迹
+- [x] 一次失败的工具调用也在 trace 里，且标记了失败原因
+- [x] trace 落库后可离线回放（有一个脚本能按 trace 重现决策路径）
+- [x] **这个 trace 就是前端 C8 面板的数据源**，两者共用结构
+
+**实现记录（2026-12-15）**
+- `backend/core/trace.py`：`TraceEvent` dataclass（全部字段 + `seq`）+ `TraceRecorder`（内存缓冲 + 可注入 sink）+ `replay_trace()` 文本回放。
+- `backend/db/database.py`：`agent_traces` 表 + 索引；`save_trace_event()` / `get_task_trace()`；`tool_args` JSON 序列化/反序列化。
+- `backend/core/agent_loop.py`：新增 `trace_recorder` 注入点；模型调用、工具调用、工具结果、finalize 四阶段全部写 trace；采用单调时钟计时；失败工具标注 `error/timeout` 状态与原因。
+- `backend/api/routes/tasks.py`：`GET /api/tasks/{task_id}/trace` 端点；`_agent_speech` 中 sink 同时落库并通过 WebSocket 广播 `trace` 消息。
+- 前端：`WsMessageType` 加 `trace`；`TraceEventData` 类型与 `api.taskApi.getTrace()`；`onTrace()` 订阅（供 C8 面板使用）。
+- `scripts/replay_trace.py`：从 DB 或 JSON 文件离线回放决策路径（`--json` 输出原始数据）。
+- 验证：407 passed、`ruff check` 0 错误、前端 `npm run lint` + `npm run build` 通过。
 
 ---
 

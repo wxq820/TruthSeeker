@@ -9,7 +9,7 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from utils.state_enum import InterventionRecord, ModelResponse, SessionContext, TaskStatus, TaskSummary
 
@@ -212,6 +212,32 @@ class Database:
             cursor.execute("""
                 CREATE INDEX IF NOT EXISTS idx_tool_calls_task
                 ON tool_calls(task_id)
+            """)
+
+            # C7: Agent 决策轨迹（每一步一条，可离线回放）
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS agent_traces (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    task_id TEXT NOT NULL,
+                    step INTEGER NOT NULL,
+                    seq INTEGER NOT NULL,
+                    timestamp TEXT NOT NULL,
+                    phase TEXT NOT NULL,
+                    status TEXT DEFAULT 'success',
+                    model_name TEXT DEFAULT '',
+                    reasoning_preview TEXT DEFAULT '',
+                    tool_name TEXT DEFAULT '',
+                    tool_args TEXT DEFAULT '{}',
+                    tool_result_preview TEXT DEFAULT '',
+                    elapsed_ms INTEGER DEFAULT 0,
+                    error_message TEXT,
+                    tokens_used INTEGER DEFAULT 0,
+                    FOREIGN KEY (task_id) REFERENCES tasks(task_id)
+                )
+            """)
+            cursor.execute("""
+                CREATE INDEX IF NOT EXISTS idx_agent_traces_task
+                ON agent_traces(task_id, seq)
             """)
 
             # 数据库迁移：为现有对话表添加 is_pinned 字段（如果不存在）
@@ -471,6 +497,62 @@ class Database:
                 return [dict(row) for row in cursor.fetchall()]
         except Exception as e:
             logger.error(f"Failed to get tool calls: {e}")
+            return []
+
+    def save_trace_event(self, event: Any) -> bool:
+        """C7: 保存单条 agent trace 事件。接受 TraceEvent 或 dict。"""
+        import json
+
+        data = event.to_dict() if hasattr(event, "to_dict") else dict(event)
+        try:
+            with self.get_connection() as conn:
+                conn.execute(
+                    """
+                    INSERT INTO agent_traces
+                    (task_id, step, seq, timestamp, phase, status, model_name,
+                     reasoning_preview, tool_name, tool_args, tool_result_preview,
+                     elapsed_ms, error_message, tokens_used)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        data.get("task_id", ""),
+                        data.get("step", 0),
+                        data.get("seq", 0),
+                        data.get("timestamp", ""),
+                        data.get("phase", ""),
+                        data.get("status", "success"),
+                        data.get("model_name", ""),
+                        data.get("reasoning_preview", ""),
+                        data.get("tool_name", ""),
+                        json.dumps(data.get("tool_args", {}), ensure_ascii=False),
+                        data.get("tool_result_preview", ""),
+                        data.get("elapsed_ms", 0),
+                        data.get("error_message"),
+                        data.get("tokens_used", 0),
+                    ),
+                )
+            return True
+        except Exception as e:
+            logger.error(f"Failed to save trace event: {e}")
+            return False
+
+    def get_task_trace(self, task_id: str) -> List[Dict]:
+        """C7: 按 task 查询完整决策轨迹（按 seq 排序）。"""
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.execute(
+                    "SELECT * FROM agent_traces WHERE task_id = ? ORDER BY seq, id",
+                    (task_id,),
+                )
+                rows = [dict(row) for row in cursor.fetchall()]
+            for row in rows:
+                try:
+                    row["tool_args"] = json.loads(row.get("tool_args") or "{}")
+                except (ValueError, TypeError):
+                    row["tool_args"] = {}
+            return rows
+        except Exception as e:
+            logger.error(f"Failed to get task trace: {e}")
             return []
 
     def get_task_responses(self, task_id: str) -> List[Dict]:
