@@ -271,6 +271,11 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段D/D2: 摄入管道与切块 - 空行切块/字符偏移溯源/标题层级/超长切分/增量覆盖
+  - 新增: `backend/rag/chunking.py`（Chunk + chunk_text/chunk_markdown_file，偏移精确可还原）
+  - 新增: `backend/rag/ingest.py`（ChunkStore 协议 + Json/InMemory 实现，按 doc_id 段落级覆盖）
+  - 新增: `tests/test_rag_chunking.py` 14用例（偏移还原/标题层级/增量覆盖/超长切分/编码异常等）
+  - 验证: 后端全量 `pytest -q` 424 passed，`ruff check .` 通过
 - 阶段D/D1: 模拟企业文档编写 - 10篇虚构规范/反常识条款A1-A10/免责声明/质量检查脚本
   - 新增: `data/internal-docs/01-api-design.md` ~ `10-tech-debt.md`（每篇 736–990 字）
   - 新增: `docs/INTERNAL_DOCS.md`（虚构性声明 + A1–A10 冲突索引表）

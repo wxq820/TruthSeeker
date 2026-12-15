@@ -1233,7 +1233,7 @@ print(f'OK: {len(files)} 篇文档')
 
 ---
 
-### D2 · 摄入管道与切块
+### D2 · 摄入管道与切块 ✅ 已完成 (2026-12-15)
 
 **目标**：文档 → 段落切块 → 元数据，产出可入库的中间结构。
 
@@ -1267,11 +1267,17 @@ pytest -q tests/test_rag_chunking.py
 ```
 
 **完成标准**
-- [ ] 切块保留 `start_char` / `end_char`，且能用偏移还原原文（测试断言 `full_text[start:end] == chunk`）
-- [ ] 增量摄入：同 `doc_id` 重跑后，该文档块数正确、其他文档不受影响（测试断言）
-- [ ] `heading_path` 能记录 Markdown 标题层级
-- [ ] 空文档、超长段落、编码异常有处理
-- [ ] 每块带 `source_type` 字段（阶段 E 依赖）
+- [x] 切块保留 `start_char` / `end_char`，且能用偏移还原原文（测试断言 `full_text[start:end] == chunk`）
+- [x] 增量摄入：同 `doc_id` 重跑后，该文档块数正确、其他文档不受影响（测试断言）
+- [x] `heading_path` 能记录 Markdown 标题层级
+- [x] 空文档、超长段落、编码异常有处理
+- [x] 每块带 `source_type` 字段（阶段 E 依赖）
+
+**实现记录（2026-12-15）**
+- `backend/rag/chunking.py`：`Chunk` dataclass（全部元数据字段）+ `chunk_text()` / `chunk_markdown_file()`；按空行切块、`re.finditer` 精确定位偏移；`heading_path` 追踪 `#`–`######` 层级并随同级标题回退；超长段落按句子边界二次切分（无边界则硬切），所有块满足 `full_text[start:end] == content`。
+- `backend/rag/ingest.py`：`ChunkStore` 协议 + `JsonChunkStore` / `InMemoryChunkStore`；`upsert()` 按 doc_id 段落级覆盖；`ingest_file` / `ingest_directory` / `ingest_text`；损坏 JSON 自动恢复为空。
+- `tests/test_rag_chunking.py` 14 用例：偏移还原、标题层级、元数据、索引连续、空文档、超长切分、无边界硬切、小块合并、真实 D1 文档、增量覆盖、目录批量、JSON 往返、损坏文件恢复、显式 doc_id。
+- 设计取舍：默认 `min_chars=0` 关闭小块合并（避免连锁吞并）；需要时显式开启。D3 可将 `ChunkStore` 协议替换为向量库实现。
 
 ---
 
