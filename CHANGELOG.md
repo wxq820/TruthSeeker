@@ -271,6 +271,11 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段D/D1: 模拟企业文档编写 - 10篇虚构规范/反常识条款A1-A10/免责声明/质量检查脚本
+  - 新增: `data/internal-docs/01-api-design.md` ~ `10-tech-debt.md`（每篇 736–990 字）
+  - 新增: `docs/INTERNAL_DOCS.md`（虚构性声明 + A1–A10 冲突索引表）
+  - 新增: `scripts/check_internal_docs.py`（数量/字数/免责声明/冲突标记校验，输出 OK）
+  - 验证: `python scripts/check_internal_docs.py` 通过（10 篇，30 处冲突标记）
 - 阶段C/C8: 前端工具调用轨迹可视化 - WebSocket 三态推送/折叠面板/多调用顺序/流式渲染顺序
   - 新增: `tests/test_tool_call_events.py` 3用例（成功三态/失败三态/并发保序）
   - 新增: `frontend/src/components/chat/ToolCallPanel.tsx`（折叠面板：工具名/参数/状态/耗时/结果预览）
