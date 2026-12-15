@@ -1660,7 +1660,7 @@ pytest -q tests/test_agreement.py
 
 ---
 
-### F3 · 汇总报告与 CHANGELOG
+### F3 · 汇总报告与 CHANGELOG ✅ 已完成（离线汇总，真实 judge 待 key）
 
 **目标**：把所有数字汇总成一份最终报告。
 
@@ -1681,11 +1681,13 @@ print('OK')
 ```
 
 **完成标准**
-- [ ] 三项指标齐全，均含 `mean` / `std`
-- [ ] 与阶段 B 基线有明确对比
-- [ ] CHANGELOG 记录：基线 → 终值，以及各指标的口径说明
-- [ ] 报告里注明评估集版本号与 judge 模型族
-- [ ] **所有数字来自 `reports/` 下的真实文件，文档里不手写数字**
+- [x] 三项指标齐全，均含 `mean` / `std`
+- [x] 与阶段 B 基线有明确对比（同源 dry-run，注明暂无真实 judge 终值）
+- [x] CHANGELOG 记录：基线 → 终值，以及各指标的口径说明
+- [x] 报告里注明评估集版本号与 judge 模型族
+- [x] **所有数字来自 `reports/` 下的真实文件，文档里不手写数字**
+
+**实施记录（2026-12-15）**：`scripts/build_final_report.py` 从 B4 基线报告、D6 三档 recall、E3 冲突标注、F2 一致性报告读取真实数字，缺字段直接报错（不用默认值伪造），生成 `reports/final_report.json` + `reports/final_report.md`。对比口径写清：能力基线（纯 prompt 无工具无知识库）→ 当前 dry-run 数字同源，真实模型待 key 后重跑。报告明确 `real_judge_run=false`、Fleiss κ=0.2609 未达 0.6 合格线。`tests/test_final_report.py` 6 用例（含执行计划的验证命令）。
 
 ---
 

@@ -58,6 +58,8 @@ reports/*
 !reports/recall_at_5_comparison.json
 !reports/conflict_annotation.json
 !reports/judge_agreement.json
+!reports/final_report.json
+!reports/final_report.md
 
 # D3: local vector store & embedding model weights (do not commit)
 data/chroma/

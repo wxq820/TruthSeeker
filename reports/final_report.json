@@ -1,0 +1,110 @@
+{
+  "generated_at": "2026-12-15T08:40:53.360226+00:00",
+  "dataset_version": "1.0",
+  "judge_model": "mock-judge",
+  "judge_families": [
+    "mock"
+  ],
+  "real_judge_run": false,
+  "hallucination_detection": {
+    "fact_accuracy": {
+      "mean": 4.0,
+      "std": 0.0
+    },
+    "refute_hit_rate": {
+      "mean": 4.0,
+      "std": 0.0
+    },
+    "constructiveness": {
+      "mean": 4.0,
+      "std": 0.0
+    },
+    "_scale": "1-5 score",
+    "_source": "reports/baseline_dryrun_report.json"
+  },
+  "recall_at_5": {
+    "pure_vector": {
+      "recall_at_5": 1.0,
+      "refusal_rate": 0.08,
+      "hits": 25,
+      "total": 25,
+      "mean": 1.0,
+      "std": 0.0
+    },
+    "hybrid": {
+      "recall_at_5": 1.0,
+      "refusal_rate": 0.0,
+      "hits": 25,
+      "total": 25,
+      "mean": 1.0,
+      "std": 0.0
+    },
+    "hybrid_rerank": {
+      "recall_at_5": 0.92,
+      "refusal_rate": 0.0,
+      "hits": 23,
+      "total": 25,
+      "mean": 0.92,
+      "std": 0.2769
+    },
+    "_scale": "0-1 rate; mean=命中率, std=伯努利样本标准差",
+    "_source": "reports/recall_at_5_comparison.json",
+    "best_tier": "pure_vector"
+  },
+  "conflict_annotation_rate": {
+    "mean": 1.0,
+    "std": 0.0,
+    "format_pass_rate": 1.0,
+    "_scale": "0-1 rate",
+    "_source": "reports/conflict_annotation.json"
+  },
+  "judge_agreement": {
+    "fleiss_kappa": 0.2609,
+    "threshold": 0.6,
+    "meets_threshold": false,
+    "_source": "reports/judge_agreement.json"
+  },
+  "comparison": {
+    "baseline_note": "纯 prompt 调优能力基线（无工具、无知识库）",
+    "system_baseline": {
+      "note": "系统基线：当前无工具版本；与能力基线数值同源，概念上区分：后续对比的是能力基线→装上工具/知识库后的提升",
+      "same_measurement_as_capability_baseline": true
+    },
+    "baseline_dimensions": {
+      "fact_accuracy": {
+        "mean": 4.0,
+        "std": 0.0
+      },
+      "refute_hit_rate": {
+        "mean": 4.0,
+        "std": 0.0
+      },
+      "constructiveness": {
+        "mean": 4.0,
+        "std": 0.0
+      }
+    },
+    "current_dimensions": {
+      "fact_accuracy": {
+        "mean": 4.0,
+        "std": 0.0
+      },
+      "refute_hit_rate": {
+        "mean": 4.0,
+        "std": 0.0
+      },
+      "constructiveness": {
+        "mean": 4.0,
+        "std": 0.0
+      }
+    },
+    "note": "对比口径：能力基线（纯 prompt，无工具无知识库）→ 当前 dry-run 数字（同源，暂无真实 judge 终值）；真实模型待 key 后重跑。"
+  },
+  "honest_note": "所有数字均来自 reports/ 下已有报告；当前无真实 judge key，基线/冲突标注/一致性均为 mock 或离线模拟，不可作为真实模型效果结论；Fleiss κ 低于 0.6 已如实记录。",
+  "sources": {
+    "baseline": "reports/baseline_dryrun_report.json",
+    "recall": "reports/recall_at_5_comparison.json",
+    "conflict": "reports/conflict_annotation.json",
+    "agreement": "reports/judge_agreement.json"
+  }
+}

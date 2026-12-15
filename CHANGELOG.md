@@ -271,6 +271,10 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段F/F3: 最终汇总报告 - 三项指标/基线对比/诚实口径
+  - 新增: `scripts/build_final_report.py`（只从 `reports/` 已有报告读数字，缺字段报错不伪造）、`tests/test_final_report.py` 6用例
+  - 新增: `reports/final_report.json` / `reports/final_report.md`：三项指标均含 mean/std；幻觉检出为能力基线 dry-run 数字、recall@5 三档对比、冲突标注率、Fleiss κ=0.2609 未达标如实记录
+  - 口径: 能力基线（纯 prompt 无工具无知识库）→ 当前 dry-run 数字同源，真实模型待 key 后重跑；报告注明 `real_judge_run=false`
 - 阶段F/F2: Fleiss kappa手写实现 - 15条人工对齐/离线模拟judge - 低一致率如实记录
   - 新增: `backend/eval/agreement.py`（手写 Fleiss' kappa + 经典例 0.210 校验）、`scripts/run_agreement.py`、`tests/test_agreement.py` 6用例
   - 新增: `data/eval/human_labels.json` 15条人工标签 + 模拟judge标签；`reports/judge_agreement.json` κ=0.2609（4评分者），低于 0.6 合格线，按回退策略如实记录（judge 标签为确定性离线模拟，`real_judge_run=false`）
