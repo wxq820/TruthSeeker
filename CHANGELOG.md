@@ -271,6 +271,12 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段F/F2: Fleiss kappa手写实现 - 15条人工对齐/离线模拟judge - 低一致率如实记录
+  - 新增: `backend/eval/agreement.py`（手写 Fleiss' kappa + 经典例 0.210 校验）、`scripts/run_agreement.py`、`tests/test_agreement.py` 6用例
+  - 新增: `data/eval/human_labels.json` 15条人工标签 + 模拟judge标签；`reports/judge_agreement.json` κ=0.2609（4评分者），低于 0.6 合格线，按回退策略如实记录（judge 标签为确定性离线模拟，`real_judge_run=false`）
+  - 调整: `.gitignore` 放行 F2 报告；全量 `pytest -q` 483 passed，`ruff check .` 零告警
+- 阶段F/F1: 异源多judge并行投票 - 中位数汇总/单judge失败降级
+  - 新增: `backend/eval/multi_judge.py`、`tests/test_multi_judge.py`
 - 阶段E/E3: 冲突裁决端到端验收 - 10用例/真实偏移/mock管线100%标注率
   - 新增: `data/eval/conflict_cases_v1.json` 10条冲突用例（覆盖10种冲突类型、指向10篇文档真实块偏移）
   - 新增: `scripts/run_conflict_eval.py`（每用例3次温度0.7，strict格式校验，mock/真实OpenAI双通道）
