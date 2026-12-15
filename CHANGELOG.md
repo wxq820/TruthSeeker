@@ -202,7 +202,7 @@ CREATE TABLE prompts (
 | 3 | A2/A3 未定导入风格，验证命令互相矛盾 | A2 明确 `backend/` 为导入根、`pythonpath = [".", "backend"]`；A3 验证从 `grep` 改为 `test ! -d`，补双启动方式验证 |
 | 4 | A6 完成标准要求"C4 实际用上 token 数据"，但 C4 在后续阶段，A6 完成时无法判定 | A6 改为"提供 `check_budget()` 接口"，"实际使用"移到 C4 完成标准 |
 | 5 | C6 要求 mutating 工具触发用户确认，但现有干预机制是轮次间轮询，循环内无法阻塞 | C6 补充隐含前置：干预通道需升级为 `asyncio.Event` 异步等待 |
-| 6 | D6 重排会覆盖 D4 的报告文件，导致三档对比失去基线 | D4 改名 `recall_at_5_pure_vector.json`，D6 输出 `recall_at_5.json` 含三档对比 |
+| 6 | D6 重排会覆盖 D4 的报告文件，导致三档对比失去基线 | D4 改名 `recall_at_5_pure_vector.json`，D6 输出 `recall_at_5_comparison.json` 含三档对比 |
 | 7 | E2 声明"不依赖阶段 D"，但 few-shot 示例需要 D5 的 `paragraph_id` | 明确：规则文本可并行，few-shot 依赖 D5 |
 | 8 | 10.7「工具调用准确率/参数正确率」标为"建议 H3 补"，H3 无此测量项 | 落到 C6（参数校验结果入 trace），H3 改为引用不重复计算 |
 | 9 | D1 字数校验脚本允许 500-2000，完成标准写 500-1000 | 统一为 500-1000 |
@@ -271,6 +271,24 @@ CREATE TABLE prompts (
 
 #### 新变更
 
+- 阶段E/E3: 冲突裁决端到端验收 - 10用例/真实偏移/mock管线100%标注率
+  - 新增: `data/eval/conflict_cases_v1.json` 10条冲突用例（覆盖10种冲突类型、指向10篇文档真实块偏移）
+  - 新增: `scripts/run_conflict_eval.py`（每用例3次温度0.7，strict格式校验，mock/真实OpenAI双通道）
+  - 新增: `reports/conflict_annotation.json` dry-run标注率100%（`real_judge_run=false`，真实数字待 key）
+  - 新增: `tests/test_conflict_eval.py` 5用例；E1+E2+E3 共17例通过，ruff零告警
+- 阶段E/E2: 冲突裁决提示词落地 - 3条真实偏移few-shot/旧库幂等迁移
+  - 新增: `backend/rag/conflict_prompt.py`（3条来自01-api-design真实偏移的few-shot，均通过E1校验）
+  - 调整: `PromptEngine` 仅给辩驳者/终审者注入冲突裁决规则；`config/role_prompts.json` 与 `init_default_prompts()` 同步
+  - 新增: `tests/test_conflict_prompt.py` 5用例（含旧库迁移与用户模板保留）
+- 阶段E/E1: 冲突权威级与严格标注格式 - 校验器/CLI/7用例
+  - 新增: `backend/rag/conflict_protocol.py`（权威级归一化 internal>official>web，严格格式，统计口径）
+  - 新增: `docs/CONFLICT_PROTOCOL.md`、`scripts/validate_conflict_annotation.py`
+  - 新增: `tests/test_conflict_validator.py` 7用例
+- 阶段D/D6: 混合检索+RRF+启发式重排与拒答 - 三档recall@5对比 - 零新增依赖
+  - 新增: `backend/rag/cleaning.py` / `hybrid_retriever.py` / `reranker.py` / `backend/eval/comparison.py`
+  - 调整: `retrieval_eval.py` 增加 `--compare`；`prompt_engine.py` 注入拒答规则；`vector_store.py` 暴露 `all_chunks()`
+  - 新增: `tests/test_d6_retrieval.py` 5用例；`reports/recall_at_5_comparison.json` 三档对比（mock embedding：纯向量100%/拒答8%、混合100%/0%、混合+重排92%/0%；重排负结果如实记录，保留纯向量为默认）
+  - 验证: 全量 `pytest -q` 456 passed，`ruff check .` 零告警
 - 阶段D/D5: 段落级引用溯源 - 引用标记/偏移还原/WS推送/落库/前端查看器
   - 新增: `backend/rag/citation.py`（REF/UNCERTAIN/CONFLICT 标记格式化、解析与偏移校验）
   - 新增: `backend/api/routes/rag.py`（文档原文、段落偏移与检索 API，防路径穿越）

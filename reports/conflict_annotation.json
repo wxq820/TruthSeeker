@@ -1,0 +1,162 @@
+{
+  "generated_at": "2026-12-15T08:13:34.758507+00:00",
+  "dataset_version": "1.0",
+  "cases_file": "D:\\AMP(自己的项目)\\TruthSeeker\\data\\eval\\conflict_cases_v1.json",
+  "runs_per_case": 3,
+  "temperature": 0.7,
+  "model": "mock-gpt-4o",
+  "real_judge_run": false,
+  "total_runs": 30,
+  "annotated_runs": 30,
+  "annotation_rate": 1.0,
+  "format_pass_rate": 1.0,
+  "mean": 1.0,
+  "std": 0.0,
+  "target": 0.9,
+  "meets_target": true,
+  "conflict_types": [
+    "access_role",
+    "api_version",
+    "data_deletion",
+    "dependency_pin",
+    "http_error",
+    "log_retention",
+    "pagination",
+    "release_window",
+    "resource_id",
+    "review_approval"
+  ],
+  "per_case": [
+    {
+      "id": "cf001",
+      "conflict_type": "resource_id",
+      "runs": 3,
+      "annotated_runs": 3,
+      "annotation_rate": 1.0,
+      "sample_std": 0.0,
+      "reasons": [
+        "internal",
+        "internal",
+        "internal"
+      ]
+    },
+    {
+      "id": "cf002",
+      "conflict_type": "api_version",
+      "runs": 3,
+      "annotated_runs": 3,
+      "annotation_rate": 1.0,
+      "sample_std": 0.0,
+      "reasons": [
+        "internal",
+        "internal",
+        "internal"
+      ]
+    },
+    {
+      "id": "cf003",
+      "conflict_type": "pagination",
+      "runs": 3,
+      "annotated_runs": 3,
+      "annotation_rate": 1.0,
+      "sample_std": 0.0,
+      "reasons": [
+        "internal",
+        "internal",
+        "internal"
+      ]
+    },
+    {
+      "id": "cf004",
+      "conflict_type": "http_error",
+      "runs": 3,
+      "annotated_runs": 3,
+      "annotation_rate": 1.0,
+      "sample_std": 0.0,
+      "reasons": [
+        "internal",
+        "internal",
+        "internal"
+      ]
+    },
+    {
+      "id": "cf005",
+      "conflict_type": "log_retention",
+      "runs": 3,
+      "annotated_runs": 3,
+      "annotation_rate": 1.0,
+      "sample_std": 0.0,
+      "reasons": [
+        "internal",
+        "internal",
+        "internal"
+      ]
+    },
+    {
+      "id": "cf006",
+      "conflict_type": "data_deletion",
+      "runs": 3,
+      "annotated_runs": 3,
+      "annotation_rate": 1.0,
+      "sample_std": 0.0,
+      "reasons": [
+        "internal",
+        "internal",
+        "internal"
+      ]
+    },
+    {
+      "id": "cf007",
+      "conflict_type": "release_window",
+      "runs": 3,
+      "annotated_runs": 3,
+      "annotation_rate": 1.0,
+      "sample_std": 0.0,
+      "reasons": [
+        "internal",
+        "internal",
+        "internal"
+      ]
+    },
+    {
+      "id": "cf008",
+      "conflict_type": "review_approval",
+      "runs": 3,
+      "annotated_runs": 3,
+      "annotation_rate": 1.0,
+      "sample_std": 0.0,
+      "reasons": [
+        "internal",
+        "internal",
+        "internal"
+      ]
+    },
+    {
+      "id": "cf009",
+      "conflict_type": "dependency_pin",
+      "runs": 3,
+      "annotated_runs": 3,
+      "annotation_rate": 1.0,
+      "sample_std": 0.0,
+      "reasons": [
+        "internal",
+        "internal",
+        "internal"
+      ]
+    },
+    {
+      "id": "cf010",
+      "conflict_type": "access_role",
+      "runs": 3,
+      "annotated_runs": 3,
+      "annotation_rate": 1.0,
+      "sample_std": 0.0,
+      "reasons": [
+        "internal",
+        "internal",
+        "internal"
+      ]
+    }
+  ],
+  "honest_note": "mock 客户端离线验证验收管线；数字不代表真实模型标注率。"
+}

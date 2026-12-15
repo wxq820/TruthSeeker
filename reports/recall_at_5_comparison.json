@@ -1,0 +1,1321 @@
+{
+  "metric": "recall@5",
+  "pairs_file": "data\\eval\\retrieval_pairs.json",
+  "tiers": {
+    "pure_vector": {
+      "recall_at_5": 1.0,
+      "refusal_rate": 0.08,
+      "hits": 25,
+      "total": 25,
+      "missed_query_ids": []
+    },
+    "hybrid": {
+      "recall_at_5": 1.0,
+      "refusal_rate": 0.0,
+      "hits": 25,
+      "total": 25,
+      "missed_query_ids": []
+    },
+    "hybrid_rerank": {
+      "recall_at_5": 0.92,
+      "refusal_rate": 0.0,
+      "hits": 23,
+      "total": 25,
+      "missed_query_ids": [
+        "r004",
+        "r012"
+      ]
+    }
+  },
+  "best_tier": "pure_vector",
+  "pure_vector_baseline": {
+    "recall_at_5": 1.0,
+    "hits": 25,
+    "total_queries": 25,
+    "tier": "pure_vector"
+  },
+  "honest_note": "mock embedding + 提问口吻 query 的离线基线；数字验证管线与相对差异，不代表生产检索质量。拒答率按最高分低于阈值统计。",
+  "details": {
+    "pure_vector": [
+      {
+        "id": "r001",
+        "query": "API 里的资源编号用自增 ID 还是 UUID？",
+        "relevant_doc_ids": [
+          "01-api-design"
+        ],
+        "returned_doc_ids": [
+          "01-api-design",
+          "01-api-design",
+          "01-api-design",
+          "01-api-design",
+          "01-api-design"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.4852
+      },
+      {
+        "id": "r002",
+        "query": "接口版本号应该写在 URL 路径里吗？请求头怎么带？",
+        "relevant_doc_ids": [
+          "01-api-design"
+        ],
+        "returned_doc_ids": [
+          "01-api-design",
+          "06-dependency-management",
+          "06-dependency-management",
+          "01-api-design",
+          "01-api-design"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.4066
+      },
+      {
+        "id": "r003",
+        "query": "列表接口分页除了 page 和 size 还能怎么做？",
+        "relevant_doc_ids": [
+          "01-api-design"
+        ],
+        "returned_doc_ids": [
+          "01-api-design",
+          "05-logging",
+          "01-api-design",
+          "03-release-process",
+          "08-database-migration"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.2664
+      },
+      {
+        "id": "r004",
+        "query": "POST 请求重复提交会不会重复扣款？有什么机制？",
+        "relevant_doc_ids": [
+          "01-api-design"
+        ],
+        "returned_doc_ids": [
+          "07-access-control",
+          "03-release-process",
+          "01-api-design",
+          "09-monitoring-alerting",
+          "02-data-security"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.1668
+      },
+      {
+        "id": "r005",
+        "query": "线上数据删错了能恢复吗？允许直接 DELETE 吗？",
+        "relevant_doc_ids": [
+          "02-data-security"
+        ],
+        "returned_doc_ids": [
+          "02-data-security",
+          "02-data-security",
+          "08-database-migration",
+          "08-database-migration",
+          "01-api-design"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.3568
+      },
+      {
+        "id": "r006",
+        "query": "用户密码和身份证号在数据库里怎么保存？密钥谁管？",
+        "relevant_doc_ids": [
+          "02-data-security"
+        ],
+        "returned_doc_ids": [
+          "02-data-security",
+          "02-data-security",
+          "05-logging",
+          "08-database-migration",
+          "02-data-security"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.3846
+      },
+      {
+        "id": "r007",
+        "query": "要把生产数据导出来给同事分析，需要走什么审批？",
+        "relevant_doc_ids": [
+          "02-data-security"
+        ],
+        "returned_doc_ids": [
+          "02-data-security",
+          "08-database-migration",
+          "02-data-security",
+          "04-code-review",
+          "07-access-control"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.3925
+      },
+      {
+        "id": "r008",
+        "query": "线上有紧急 bug，半夜能直接发版修吗？",
+        "relevant_doc_ids": [
+          "03-release-process"
+        ],
+        "returned_doc_ids": [
+          "10-tech-debt",
+          "01-api-design",
+          "03-release-process",
+          "07-access-control",
+          "07-access-control"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.1872
+      },
+      {
+        "id": "r009",
+        "query": "新版本上线前要不要先放一小部分流量试试？",
+        "relevant_doc_ids": [
+          "03-release-process"
+        ],
+        "returned_doc_ids": [
+          "01-api-design",
+          "02-data-security",
+          "03-release-process",
+          "04-code-review",
+          "06-dependency-management"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.1925
+      },
+      {
+        "id": "r010",
+        "query": "提发布单需要写哪些内容？回滚方案是必须的吗？",
+        "relevant_doc_ids": [
+          "03-release-process"
+        ],
+        "returned_doc_ids": [
+          "04-code-review",
+          "05-logging",
+          "03-release-process",
+          "03-release-process",
+          "04-code-review"
+        ],
+        "hit": true,
+        "refused": true,
+        "top_score": 0.1479
+      },
+      {
+        "id": "r011",
+        "query": "代码合并需要几个人审批？同组同事互相批行不行？",
+        "relevant_doc_ids": [
+          "04-code-review"
+        ],
+        "returned_doc_ids": [
+          "04-code-review",
+          "04-code-review",
+          "04-code-review",
+          "04-code-review",
+          "08-database-migration"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.2067
+      },
+      {
+        "id": "r012",
+        "query": "一个 PR 太大能一次合进去吗？有行数限制吗？",
+        "relevant_doc_ids": [
+          "04-code-review"
+        ],
+        "returned_doc_ids": [
+          "08-database-migration",
+          "10-tech-debt",
+          "07-access-control",
+          "03-release-process",
+          "04-code-review"
+        ],
+        "hit": true,
+        "refused": true,
+        "top_score": 0.1419
+      },
+      {
+        "id": "r013",
+        "query": "提了代码审查没人看，多久必须有人回应？",
+        "relevant_doc_ids": [
+          "04-code-review"
+        ],
+        "returned_doc_ids": [
+          "04-code-review",
+          "03-release-process",
+          "07-access-control",
+          "06-dependency-management",
+          "03-release-process"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.3544
+      },
+      {
+        "id": "r014",
+        "query": "用户操作日志保存多久够？30 天可以删吗？",
+        "relevant_doc_ids": [
+          "05-logging"
+        ],
+        "returned_doc_ids": [
+          "05-logging",
+          "05-logging",
+          "05-logging",
+          "05-logging",
+          "07-access-control"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.305
+      },
+      {
+        "id": "r015",
+        "query": "日志打印格式有什么要求？必须带哪些字段？",
+        "relevant_doc_ids": [
+          "05-logging"
+        ],
+        "returned_doc_ids": [
+          "05-logging",
+          "05-logging",
+          "03-release-process",
+          "05-logging",
+          "05-logging"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.2832
+      },
+      {
+        "id": "r016",
+        "query": "什么情况该打 ERROR，什么情况只用 WARN？",
+        "relevant_doc_ids": [
+          "05-logging"
+        ],
+        "returned_doc_ids": [
+          "05-logging",
+          "02-data-security",
+          "01-api-design",
+          "08-database-migration",
+          "01-api-design"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.3097
+      },
+      {
+        "id": "r017",
+        "query": "依赖版本能写成 ^1.2 让它自动升级吗？",
+        "relevant_doc_ids": [
+          "06-dependency-management"
+        ],
+        "returned_doc_ids": [
+          "06-dependency-management",
+          "06-dependency-management",
+          "01-api-design",
+          "06-dependency-management",
+          "06-dependency-management"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.2434
+      },
+      {
+        "id": "r018",
+        "query": "想引入一个 GPL 协议的库，构建期用而已，可以吗？",
+        "relevant_doc_ids": [
+          "06-dependency-management"
+        ],
+        "returned_doc_ids": [
+          "06-dependency-management",
+          "01-api-design",
+          "05-logging",
+          "02-data-security",
+          "06-dependency-management"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.261
+      },
+      {
+        "id": "r019",
+        "query": "Docker 基础镜像用 latest 标签可以吗？",
+        "relevant_doc_ids": [
+          "06-dependency-management"
+        ],
+        "returned_doc_ids": [
+          "05-logging",
+          "06-dependency-management",
+          "01-api-design",
+          "06-dependency-management",
+          "01-api-design"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.3051
+      },
+      {
+        "id": "r020",
+        "query": "普通员工能看生产环境吗？默认权限怎么给？",
+        "relevant_doc_ids": [
+          "07-access-control"
+        ],
+        "returned_doc_ids": [
+          "07-access-control",
+          "07-access-control",
+          "07-access-control",
+          "07-access-control",
+          "07-access-control"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.3321
+      },
+      {
+        "id": "r021",
+        "query": "申请数据库写权限要谁批？有效期多久？",
+        "relevant_doc_ids": [
+          "07-access-control"
+        ],
+        "returned_doc_ids": [
+          "07-access-control",
+          "02-data-security",
+          "07-access-control",
+          "07-access-control",
+          "08-database-migration"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.3537
+      },
+      {
+        "id": "r022",
+        "query": "表结构改字段能直接ALTER完上线吗？空表也不行吗？",
+        "relevant_doc_ids": [
+          "08-database-migration"
+        ],
+        "returned_doc_ids": [
+          "08-database-migration",
+          "08-database-migration",
+          "05-logging",
+          "10-tech-debt",
+          "03-release-process"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.1664
+      },
+      {
+        "id": "r023",
+        "query": "数据库变更一般安排在什么时间做？",
+        "relevant_doc_ids": [
+          "08-database-migration"
+        ],
+        "returned_doc_ids": [
+          "08-database-migration",
+          "08-database-migration",
+          "02-data-security",
+          "02-data-security",
+          "03-release-process"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.241
+      },
+      {
+        "id": "r024",
+        "query": "告警分几级？P2 级别还有吗？紧急告警怎么通知？",
+        "relevant_doc_ids": [
+          "09-monitoring-alerting"
+        ],
+        "returned_doc_ids": [
+          "09-monitoring-alerting",
+          "09-monitoring-alerting",
+          "09-monitoring-alerting",
+          "09-monitoring-alerting",
+          "09-monitoring-alerting"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.2818
+      },
+      {
+        "id": "r025",
+        "query": "技术债可以先记着以后再说吗？必须写什么时候还吗？",
+        "relevant_doc_ids": [
+          "10-tech-debt"
+        ],
+        "returned_doc_ids": [
+          "10-tech-debt",
+          "03-release-process",
+          "10-tech-debt",
+          "04-code-review",
+          "04-code-review"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 0.1999
+      }
+    ],
+    "hybrid": [
+      {
+        "id": "r001",
+        "query": "API 里的资源编号用自增 ID 还是 UUID？",
+        "relevant_doc_ids": [
+          "01-api-design"
+        ],
+        "returned_doc_ids": [
+          "01-api-design",
+          "01-api-design",
+          "01-api-design",
+          "01-api-design",
+          "01-api-design"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r002",
+        "query": "接口版本号应该写在 URL 路径里吗？请求头怎么带？",
+        "relevant_doc_ids": [
+          "01-api-design"
+        ],
+        "returned_doc_ids": [
+          "01-api-design",
+          "01-api-design",
+          "06-dependency-management",
+          "01-api-design",
+          "06-dependency-management"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r003",
+        "query": "列表接口分页除了 page 和 size 还能怎么做？",
+        "relevant_doc_ids": [
+          "01-api-design"
+        ],
+        "returned_doc_ids": [
+          "01-api-design",
+          "02-data-security",
+          "01-api-design",
+          "03-release-process",
+          "08-database-migration"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r004",
+        "query": "POST 请求重复提交会不会重复扣款？有什么机制？",
+        "relevant_doc_ids": [
+          "01-api-design"
+        ],
+        "returned_doc_ids": [
+          "01-api-design",
+          "07-access-control",
+          "04-code-review",
+          "02-data-security",
+          "03-release-process"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r005",
+        "query": "线上数据删错了能恢复吗？允许直接 DELETE 吗？",
+        "relevant_doc_ids": [
+          "02-data-security"
+        ],
+        "returned_doc_ids": [
+          "02-data-security",
+          "08-database-migration",
+          "02-data-security",
+          "02-data-security",
+          "02-data-security"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r006",
+        "query": "用户密码和身份证号在数据库里怎么保存？密钥谁管？",
+        "relevant_doc_ids": [
+          "02-data-security"
+        ],
+        "returned_doc_ids": [
+          "02-data-security",
+          "02-data-security",
+          "02-data-security",
+          "08-database-migration",
+          "03-release-process"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r007",
+        "query": "要把生产数据导出来给同事分析，需要走什么审批？",
+        "relevant_doc_ids": [
+          "02-data-security"
+        ],
+        "returned_doc_ids": [
+          "02-data-security",
+          "08-database-migration",
+          "07-access-control",
+          "04-code-review",
+          "02-data-security"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r008",
+        "query": "线上有紧急 bug，半夜能直接发版修吗？",
+        "relevant_doc_ids": [
+          "03-release-process"
+        ],
+        "returned_doc_ids": [
+          "03-release-process",
+          "03-release-process",
+          "03-release-process",
+          "01-api-design",
+          "04-code-review"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r009",
+        "query": "新版本上线前要不要先放一小部分流量试试？",
+        "relevant_doc_ids": [
+          "03-release-process"
+        ],
+        "returned_doc_ids": [
+          "01-api-design",
+          "04-code-review",
+          "01-api-design",
+          "03-release-process",
+          "06-dependency-management"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r010",
+        "query": "提发布单需要写哪些内容？回滚方案是必须的吗？",
+        "relevant_doc_ids": [
+          "03-release-process"
+        ],
+        "returned_doc_ids": [
+          "03-release-process",
+          "03-release-process",
+          "05-logging",
+          "04-code-review",
+          "08-database-migration"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r011",
+        "query": "代码合并需要几个人审批？同组同事互相批行不行？",
+        "relevant_doc_ids": [
+          "04-code-review"
+        ],
+        "returned_doc_ids": [
+          "04-code-review",
+          "04-code-review",
+          "04-code-review",
+          "04-code-review",
+          "04-code-review"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r012",
+        "query": "一个 PR 太大能一次合进去吗？有行数限制吗？",
+        "relevant_doc_ids": [
+          "04-code-review"
+        ],
+        "returned_doc_ids": [
+          "08-database-migration",
+          "04-code-review",
+          "07-access-control",
+          "10-tech-debt",
+          "03-release-process"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r013",
+        "query": "提了代码审查没人看，多久必须有人回应？",
+        "relevant_doc_ids": [
+          "04-code-review"
+        ],
+        "returned_doc_ids": [
+          "04-code-review",
+          "03-release-process",
+          "07-access-control",
+          "04-code-review",
+          "04-code-review"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r014",
+        "query": "用户操作日志保存多久够？30 天可以删吗？",
+        "relevant_doc_ids": [
+          "05-logging"
+        ],
+        "returned_doc_ids": [
+          "05-logging",
+          "05-logging",
+          "05-logging",
+          "07-access-control",
+          "05-logging"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r015",
+        "query": "日志打印格式有什么要求？必须带哪些字段？",
+        "relevant_doc_ids": [
+          "05-logging"
+        ],
+        "returned_doc_ids": [
+          "05-logging",
+          "05-logging",
+          "05-logging",
+          "05-logging",
+          "08-database-migration"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r016",
+        "query": "什么情况该打 ERROR，什么情况只用 WARN？",
+        "relevant_doc_ids": [
+          "05-logging"
+        ],
+        "returned_doc_ids": [
+          "05-logging",
+          "02-data-security",
+          "08-database-migration",
+          "01-api-design",
+          "01-api-design"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r017",
+        "query": "依赖版本能写成 ^1.2 让它自动升级吗？",
+        "relevant_doc_ids": [
+          "06-dependency-management"
+        ],
+        "returned_doc_ids": [
+          "06-dependency-management",
+          "06-dependency-management",
+          "06-dependency-management",
+          "01-api-design",
+          "06-dependency-management"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r018",
+        "query": "想引入一个 GPL 协议的库，构建期用而已，可以吗？",
+        "relevant_doc_ids": [
+          "06-dependency-management"
+        ],
+        "returned_doc_ids": [
+          "06-dependency-management",
+          "06-dependency-management",
+          "06-dependency-management",
+          "04-code-review",
+          "05-logging"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r019",
+        "query": "Docker 基础镜像用 latest 标签可以吗？",
+        "relevant_doc_ids": [
+          "06-dependency-management"
+        ],
+        "returned_doc_ids": [
+          "06-dependency-management",
+          "06-dependency-management",
+          "06-dependency-management",
+          "05-logging",
+          "01-api-design"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r020",
+        "query": "普通员工能看生产环境吗？默认权限怎么给？",
+        "relevant_doc_ids": [
+          "07-access-control"
+        ],
+        "returned_doc_ids": [
+          "07-access-control",
+          "07-access-control",
+          "07-access-control",
+          "07-access-control",
+          "07-access-control"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r021",
+        "query": "申请数据库写权限要谁批？有效期多久？",
+        "relevant_doc_ids": [
+          "07-access-control"
+        ],
+        "returned_doc_ids": [
+          "07-access-control",
+          "02-data-security",
+          "07-access-control",
+          "07-access-control",
+          "08-database-migration"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r022",
+        "query": "表结构改字段能直接ALTER完上线吗？空表也不行吗？",
+        "relevant_doc_ids": [
+          "08-database-migration"
+        ],
+        "returned_doc_ids": [
+          "05-logging",
+          "08-database-migration",
+          "08-database-migration",
+          "02-data-security",
+          "04-code-review"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r023",
+        "query": "数据库变更一般安排在什么时间做？",
+        "relevant_doc_ids": [
+          "08-database-migration"
+        ],
+        "returned_doc_ids": [
+          "08-database-migration",
+          "08-database-migration",
+          "08-database-migration",
+          "03-release-process",
+          "02-data-security"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r024",
+        "query": "告警分几级？P2 级别还有吗？紧急告警怎么通知？",
+        "relevant_doc_ids": [
+          "09-monitoring-alerting"
+        ],
+        "returned_doc_ids": [
+          "09-monitoring-alerting",
+          "09-monitoring-alerting",
+          "09-monitoring-alerting",
+          "09-monitoring-alerting",
+          "09-monitoring-alerting"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      },
+      {
+        "id": "r025",
+        "query": "技术债可以先记着以后再说吗？必须写什么时候还吗？",
+        "relevant_doc_ids": [
+          "10-tech-debt"
+        ],
+        "returned_doc_ids": [
+          "10-tech-debt",
+          "10-tech-debt",
+          "04-code-review",
+          "10-tech-debt",
+          "09-monitoring-alerting"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0
+      }
+    ],
+    "hybrid_rerank": [
+      {
+        "id": "r001",
+        "query": "API 里的资源编号用自增 ID 还是 UUID？",
+        "relevant_doc_ids": [
+          "01-api-design"
+        ],
+        "returned_doc_ids": [
+          "01-api-design",
+          "01-api-design",
+          "01-api-design",
+          "01-api-design",
+          "01-api-design"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.2291
+      },
+      {
+        "id": "r002",
+        "query": "接口版本号应该写在 URL 路径里吗？请求头怎么带？",
+        "relevant_doc_ids": [
+          "01-api-design"
+        ],
+        "returned_doc_ids": [
+          "03-release-process",
+          "03-release-process",
+          "03-release-process",
+          "03-release-process",
+          "01-api-design"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.1735
+      },
+      {
+        "id": "r003",
+        "query": "列表接口分页除了 page 和 size 还能怎么做？",
+        "relevant_doc_ids": [
+          "01-api-design"
+        ],
+        "returned_doc_ids": [
+          "10-tech-debt",
+          "10-tech-debt",
+          "01-api-design",
+          "01-api-design",
+          "08-database-migration"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.1643
+      },
+      {
+        "id": "r004",
+        "query": "POST 请求重复提交会不会重复扣款？有什么机制？",
+        "relevant_doc_ids": [
+          "01-api-design"
+        ],
+        "returned_doc_ids": [
+          "03-release-process",
+          "07-access-control",
+          "03-release-process",
+          "07-access-control",
+          "07-access-control"
+        ],
+        "hit": false,
+        "refused": false,
+        "top_score": 1.1711
+      },
+      {
+        "id": "r005",
+        "query": "线上数据删错了能恢复吗？允许直接 DELETE 吗？",
+        "relevant_doc_ids": [
+          "02-data-security"
+        ],
+        "returned_doc_ids": [
+          "02-data-security",
+          "02-data-security",
+          "02-data-security",
+          "02-data-security",
+          "08-database-migration"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.1883
+      },
+      {
+        "id": "r006",
+        "query": "用户密码和身份证号在数据库里怎么保存？密钥谁管？",
+        "relevant_doc_ids": [
+          "02-data-security"
+        ],
+        "returned_doc_ids": [
+          "02-data-security",
+          "08-database-migration",
+          "02-data-security",
+          "08-database-migration",
+          "08-database-migration"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.207
+      },
+      {
+        "id": "r007",
+        "query": "要把生产数据导出来给同事分析，需要走什么审批？",
+        "relevant_doc_ids": [
+          "02-data-security"
+        ],
+        "returned_doc_ids": [
+          "02-data-security",
+          "02-data-security",
+          "08-database-migration",
+          "02-data-security",
+          "02-data-security"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.2033
+      },
+      {
+        "id": "r008",
+        "query": "线上有紧急 bug，半夜能直接发版修吗？",
+        "relevant_doc_ids": [
+          "03-release-process"
+        ],
+        "returned_doc_ids": [
+          "03-release-process",
+          "03-release-process",
+          "03-release-process",
+          "03-release-process",
+          "03-release-process"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.1825
+      },
+      {
+        "id": "r009",
+        "query": "新版本上线前要不要先放一小部分流量试试？",
+        "relevant_doc_ids": [
+          "03-release-process"
+        ],
+        "returned_doc_ids": [
+          "03-release-process",
+          "03-release-process",
+          "02-data-security",
+          "02-data-security",
+          "02-data-security"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.1697
+      },
+      {
+        "id": "r010",
+        "query": "提发布单需要写哪些内容？回滚方案是必须的吗？",
+        "relevant_doc_ids": [
+          "03-release-process"
+        ],
+        "returned_doc_ids": [
+          "03-release-process",
+          "03-release-process",
+          "03-release-process",
+          "03-release-process",
+          "03-release-process"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.1969
+      },
+      {
+        "id": "r011",
+        "query": "代码合并需要几个人审批？同组同事互相批行不行？",
+        "relevant_doc_ids": [
+          "04-code-review"
+        ],
+        "returned_doc_ids": [
+          "04-code-review",
+          "04-code-review",
+          "04-code-review",
+          "04-code-review",
+          "04-code-review"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.19
+      },
+      {
+        "id": "r012",
+        "query": "一个 PR 太大能一次合进去吗？有行数限制吗？",
+        "relevant_doc_ids": [
+          "04-code-review"
+        ],
+        "returned_doc_ids": [
+          "02-data-security",
+          "07-access-control",
+          "08-database-migration",
+          "08-database-migration",
+          "08-database-migration"
+        ],
+        "hit": false,
+        "refused": false,
+        "top_score": 1.1706
+      },
+      {
+        "id": "r013",
+        "query": "提了代码审查没人看，多久必须有人回应？",
+        "relevant_doc_ids": [
+          "04-code-review"
+        ],
+        "returned_doc_ids": [
+          "04-code-review",
+          "04-code-review",
+          "04-code-review",
+          "04-code-review",
+          "04-code-review"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.2012
+      },
+      {
+        "id": "r014",
+        "query": "用户操作日志保存多久够？30 天可以删吗？",
+        "relevant_doc_ids": [
+          "05-logging"
+        ],
+        "returned_doc_ids": [
+          "05-logging",
+          "05-logging",
+          "05-logging",
+          "05-logging",
+          "05-logging"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.2032
+      },
+      {
+        "id": "r015",
+        "query": "日志打印格式有什么要求？必须带哪些字段？",
+        "relevant_doc_ids": [
+          "05-logging"
+        ],
+        "returned_doc_ids": [
+          "05-logging",
+          "05-logging",
+          "05-logging",
+          "05-logging",
+          "05-logging"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.1962
+      },
+      {
+        "id": "r016",
+        "query": "什么情况该打 ERROR，什么情况只用 WARN？",
+        "relevant_doc_ids": [
+          "05-logging"
+        ],
+        "returned_doc_ids": [
+          "05-logging",
+          "05-logging",
+          "07-access-control",
+          "08-database-migration",
+          "01-api-design"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.0665
+      },
+      {
+        "id": "r017",
+        "query": "依赖版本能写成 ^1.2 让它自动升级吗？",
+        "relevant_doc_ids": [
+          "06-dependency-management"
+        ],
+        "returned_doc_ids": [
+          "06-dependency-management",
+          "06-dependency-management",
+          "06-dependency-management",
+          "06-dependency-management",
+          "06-dependency-management"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.2258
+      },
+      {
+        "id": "r018",
+        "query": "想引入一个 GPL 协议的库，构建期用而已，可以吗？",
+        "relevant_doc_ids": [
+          "06-dependency-management"
+        ],
+        "returned_doc_ids": [
+          "08-database-migration",
+          "06-dependency-management",
+          "06-dependency-management",
+          "06-dependency-management",
+          "04-code-review"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.1692
+      },
+      {
+        "id": "r019",
+        "query": "Docker 基础镜像用 latest 标签可以吗？",
+        "relevant_doc_ids": [
+          "06-dependency-management"
+        ],
+        "returned_doc_ids": [
+          "04-code-review",
+          "06-dependency-management",
+          "06-dependency-management",
+          "06-dependency-management",
+          "09-monitoring-alerting"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.1512
+      },
+      {
+        "id": "r020",
+        "query": "普通员工能看生产环境吗？默认权限怎么给？",
+        "relevant_doc_ids": [
+          "07-access-control"
+        ],
+        "returned_doc_ids": [
+          "07-access-control",
+          "07-access-control",
+          "07-access-control",
+          "07-access-control",
+          "07-access-control"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.2277
+      },
+      {
+        "id": "r021",
+        "query": "申请数据库写权限要谁批？有效期多久？",
+        "relevant_doc_ids": [
+          "07-access-control"
+        ],
+        "returned_doc_ids": [
+          "07-access-control",
+          "02-data-security",
+          "07-access-control",
+          "07-access-control",
+          "07-access-control"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.2188
+      },
+      {
+        "id": "r022",
+        "query": "表结构改字段能直接ALTER完上线吗？空表也不行吗？",
+        "relevant_doc_ids": [
+          "08-database-migration"
+        ],
+        "returned_doc_ids": [
+          "02-data-security",
+          "02-data-security",
+          "02-data-security",
+          "05-logging",
+          "08-database-migration"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.1752
+      },
+      {
+        "id": "r023",
+        "query": "数据库变更一般安排在什么时间做？",
+        "relevant_doc_ids": [
+          "08-database-migration"
+        ],
+        "returned_doc_ids": [
+          "08-database-migration",
+          "08-database-migration",
+          "08-database-migration",
+          "08-database-migration",
+          "08-database-migration"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.212
+      },
+      {
+        "id": "r024",
+        "query": "告警分几级？P2 级别还有吗？紧急告警怎么通知？",
+        "relevant_doc_ids": [
+          "09-monitoring-alerting"
+        ],
+        "returned_doc_ids": [
+          "09-monitoring-alerting",
+          "09-monitoring-alerting",
+          "09-monitoring-alerting",
+          "09-monitoring-alerting",
+          "09-monitoring-alerting"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.2085
+      },
+      {
+        "id": "r025",
+        "query": "技术债可以先记着以后再说吗？必须写什么时候还吗？",
+        "relevant_doc_ids": [
+          "10-tech-debt"
+        ],
+        "returned_doc_ids": [
+          "10-tech-debt",
+          "10-tech-debt",
+          "10-tech-debt",
+          "10-tech-debt",
+          "10-tech-debt"
+        ],
+        "hit": true,
+        "refused": false,
+        "top_score": 1.1956
+      }
+    ]
+  }
+}

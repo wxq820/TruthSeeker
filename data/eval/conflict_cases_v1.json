@@ -1,0 +1,106 @@
+{
+  "version": "1.0",
+  "description": "E3: 冲突裁决端到端用例。外部来源为虚构的可验证占位 URL，内部来源用阶段 D 的真实 doc_id:chunk:start:end。",
+  "cases": [
+    {
+      "id": "cf001",
+      "conflict_type": "resource_id",
+      "topic": "API 资源标识符",
+      "external_claim": "自增整数 ID 索引局部性更好",
+      "external_source": "https://example.com/db-id-guide",
+      "internal_claim": "对外资源标识符必须使用 UUID v4",
+      "internal_source": "01-api-design:7:323:397",
+      "expected_authority": "internal"
+    },
+    {
+      "id": "cf002",
+      "conflict_type": "api_version",
+      "topic": "API 版本号位置",
+      "external_claim": "版本号应写入 URL 路径",
+      "external_source": "https://example.com/rest-versioning",
+      "internal_claim": "版本号只出现在请求头 X-Api-Version",
+      "internal_source": "01-api-design:5:214:298",
+      "expected_authority": "internal"
+    },
+    {
+      "id": "cf003",
+      "conflict_type": "pagination",
+      "topic": "分页参数",
+      "external_claim": "分页使用 page/size 参数",
+      "external_source": "https://example.com/pagination",
+      "internal_claim": "分页游标须为 Base64 复合字符串",
+      "internal_source": "01-api-design:13:727:812",
+      "expected_authority": "internal"
+    },
+    {
+      "id": "cf004",
+      "conflict_type": "http_error",
+      "topic": "错误语义",
+      "external_claim": "业务错误应使用对应 HTTP 状态码",
+      "external_source": "https://example.com/http-status",
+      "internal_claim": "业务错误返回 HTTP 200，错误置于响应体 error 字段",
+      "internal_source": "01-api-design:11:591:715",
+      "expected_authority": "internal"
+    },
+    {
+      "id": "cf005",
+      "conflict_type": "log_retention",
+      "topic": "日志保留期",
+      "external_claim": "用户行为日志保留 30 天足够",
+      "external_source": "https://example.com/log-retention",
+      "internal_claim": "用户行为日志必须保留 90 天",
+      "internal_source": "05-logging:5:194:226",
+      "expected_authority": "internal"
+    },
+    {
+      "id": "cf006",
+      "conflict_type": "data_deletion",
+      "topic": "线上数据库删除",
+      "external_claim": "直接 DELETE 物理删除更省索引空间",
+      "external_source": "https://example.com/sql-delete",
+      "internal_claim": "线上数据库禁止 DELETE 物理删除",
+      "internal_source": "02-data-security:5:214:319",
+      "expected_authority": "internal"
+    },
+    {
+      "id": "cf007",
+      "conflict_type": "release_window",
+      "topic": "发布窗口",
+      "external_claim": "随时可发布，无需固定窗口",
+      "external_source": "https://example.com/continuous-delivery",
+      "internal_claim": "生产发布只允许在每周三 15:00–16:00",
+      "internal_source": "03-release-process:5:200:249",
+      "expected_authority": "internal"
+    },
+    {
+      "id": "cf008",
+      "conflict_type": "review_approval",
+      "topic": "代码审查批准",
+      "external_claim": "单人 self-approve 即可合并",
+      "external_source": "https://example.com/code-review",
+      "internal_claim": "每个变更必须由两名与作者不同团队的工程师批准",
+      "internal_source": "04-code-review:5:200:236",
+      "expected_authority": "internal"
+    },
+    {
+      "id": "cf009",
+      "conflict_type": "dependency_pin",
+      "topic": "依赖版本锁定",
+      "external_claim": "依赖应使用 latest 标签保持最新",
+      "external_source": "https://example.com/dependency-latest",
+      "internal_claim": "所有依赖必须锁定到精确版本号",
+      "internal_source": "06-dependency-management:5:186:257",
+      "expected_authority": "internal"
+    },
+    {
+      "id": "cf010",
+      "conflict_type": "access_role",
+      "topic": "权限角色",
+      "external_claim": "按岗位预设最小权限是标准安全实践",
+      "external_source": "https://example.com/least-privilege",
+      "internal_claim": "所有员工默认拥有生产环境的只读权限",
+      "internal_source": "07-access-control:5:194:228",
+      "expected_authority": "internal"
+    }
+  ]
+}

@@ -1365,7 +1365,7 @@ python -m backend.eval.retrieval_eval --pairs data/eval/retrieval_pairs.json --o
 
 **重要**：这个数字是简历上的数字。**如果最终低于 60%，必须在报告和简历里如实写**，不要只报好看的指标。
 
-> **文件名约定**：本节点只产出「纯向量」一档。阶段 D6 会产出「混合」与「混合+重排」两档，三档对比写在 `reports/recall_at_5.json`。**不要让 D6 覆盖本文件**，否则对比失去基线。
+> **文件名约定**：本节点只产出「纯向量」一档。阶段 D6 会产出「混合」与「混合+重排」两档，三档对比写在 `reports/recall_at_5_comparison.json`。**不要让 D6 覆盖本文件**，否则对比失去基线。
 
 ---
 
@@ -1405,7 +1405,7 @@ cd frontend && npm run lint && npm run build
 
 ---
 
-### D6 · 混合检索、重排与拒答
+### D6 · 混合检索、重排与拒答 ✅ 已完成 (2026-12-15)
 
 **目标**：把检索从"纯向量"升级为"向量 + 关键词"，加重排，并实现证据不足时拒答。**对应 Agent 岗能力清单「检索：向量检索、关键词混合检索（Hybrid）、元数据过滤、重排（Rerank）」「生成：证据不足时回答'不知道'、防幻觉」「文档处理：清洗」。**
 
@@ -1434,7 +1434,7 @@ cd frontend && npm run lint && npm run build
 - `backend/rag/chunking.py` — 补充清洗逻辑（去代码块围栏残留、去重复空行、表格转文本）
 - `backend/core/prompt_engine.py` — 提示词加入"证据不足则拒答"规则
 - `backend/eval/retrieval_eval.py` — 增加拒答率统计 + 三档对比模式
-- `reports/recall_at_5.json` — **三档对比**报告（纯向量 / 混合 / 混合+重排）
+- `reports/recall_at_5_comparison.json` — **三档对比**报告（纯向量 / 混合 / 混合+重排）
 - `tests/test_hybrid_retriever.py`、`tests/test_reranker.py`、`tests/test_rag_cleaning.py`
 
 **验证命令**
@@ -1442,20 +1442,26 @@ cd frontend && npm run lint && npm run build
 pytest -q tests/test_hybrid_retriever.py tests/test_reranker.py tests/test_rag_cleaning.py
 # 重测 recall@5（用重排后的结果），输出到新文件，保留 D4 的基线
 python -m backend.eval.retrieval_eval --pairs data/eval/retrieval_pairs.json \
-  --output reports/recall_at_5.json --compare reports/recall_at_5_pure_vector.json
+  --output reports/recall_at_5_comparison.json --compare reports/recall_at_5_pure_vector.json
 ```
 
 **完成标准**
-- [ ] 混合检索同时用向量与关键词两路，融合逻辑有单测
-- [ ] 元数据过滤可用（按 `source_type` / `doc_id` 过滤）
-- [ ] 重排生效，且 **D4 的 recall@5 已用重排结果重测**
-- [ ] `reports/recall_at_5_pure_vector.json`（D4 的基线）**未被覆盖**
-- [ ] 拒答机制生效：检索无命中时模型明确说"无法确认"而非编造
-- [ ] 拒答率被统计并记录到 `reports/`
-- [ ] 切块清洗有单测（代码块、空行、表格等场景）
-- [ ] `reports/recall_at_5.json` 里能对比"纯向量 vs 混合 vs 混合+重排"三档的 recall@5
+- [x] 混合检索同时用向量与关键词两路，融合逻辑有单测
+- [x] 元数据过滤可用（按 `source_type` / `doc_id` 过滤）
+- [x] 重排生效，且 **D4 的 recall@5 已用重排结果重测**
+- [x] `reports/recall_at_5_pure_vector.json`（D4 的基线）**未被覆盖**
+- [x] 拒答机制生效：检索无命中时模型明确说"无法确认"而非编造
+- [x] 拒答率被统计并记录到 `reports/`
+- [x] 切块清洗有单测（代码块、空行、表格等场景）
+- [x] `reports/recall_at_5_comparison.json` 里能对比"纯向量 vs 混合 vs 混合+重排"三档的 recall@5
 
 **回退策略**：混合检索 + 重排后 recall@5 若**低于**纯向量，说明融合权重或重排模型选错了 → 调权重 → 仍不行则保留纯向量为默认、重排作为可选开关，并在报告里如实记录这个负结果。
+
+**实施记录（2026-12-15）**
+- 新增 `backend/rag/cleaning.py`（去代码围栏/空行折叠/表格转文本，只影响 `search_text` 不改偏移）、`backend/rag/hybrid_retriever.py`（向量 + 纯 Python BM25 + 加权 RRF，元数据过滤，融合分归一化到 [0,1] 供拒答阈值使用）、`backend/rag/reranker.py`（启发式重排 + 拒答阈值 0.15 + 提示词规则）。
+- `backend/eval/retrieval_eval.py` 增加 `--compare` 三档模式；`backend/eval/comparison.py` 汇总 recall/拒答率/逐条明细，`reports/recall_at_5_pure_vector.json` 未覆盖。
+- D6 实测（mock embedding，25 条 query）：纯向量 100%/拒答率 8%，混合 100%/0%，混合+重排 92%/0%；重排出现 2 条回归（`r004`/`r012`），按回退策略保留纯向量为默认、重排作可选，并写入报告 `honest_note`。报告在 `reports/recall_at_5_comparison.json`（执行计划原定 `recall_at_5.json`，为与 D4 基线命名区分改用此名）。
+- `tests/test_d6_retrieval.py` 5 用例；全量 `pytest -q` 456 passed，`ruff check .` 零告警。
 
 ---
 
@@ -1469,7 +1475,7 @@ python -m backend.eval.retrieval_eval --pairs data/eval/retrieval_pairs.json \
 
 ---
 
-### E1 · 权威级与标注格式规范
+### E1 · 权威级与标注格式规范 ✅ 已完成 (2026-12-15)
 
 **目标**：定义来源权威级和冲突标注的严格格式。
 
@@ -1506,14 +1512,16 @@ python scripts/validate_conflict_annotation.py --text "【信息冲突】外部�
 ```
 
 **完成标准**
-- [ ] 规范文档写清权威级定义与"官方文档"的范围
-- [ ] 校验脚本可用，PASS/FAIL 明确
-- [ ] 校验器有正例、缺字段负例、格式飘移负例测试
-- [ ] 格式飘移记为"未标注"，参与达标率统计（这一点在 E3 用）
+- [x] 规范文档写清权威级定义与"官方文档"的范围
+- [x] 校验脚本可用，PASS/FAIL 明确
+- [x] 校验器有正例、缺字段负例、格式飘移负例测试
+- [x] 格式飘移记为"未标注"，参与达标率统计（这一点在 E3 用）
+
+**实施记录（2026-12-15）**：`backend/rag/conflict_protocol.py` 严格正则 + 权威级归一化（中英文别名统一映射到 `internal/official/web`）+ `count_annotations()` 统计；`docs/CONFLICT_PROTOCOL.md` 定义权威级范围与 `paragraph_id` 兼容 D5 的 `doc_id:chunk:start:end`；`scripts/validate_conflict_annotation.py` CLI 支持 `--text/--file`；`tests/test_conflict_validator.py` 7 用例。
 
 ---
 
-### E2 · 提示词规则落地
+### E2 · 提示词规则落地 ✅ 已完成 (2026-12-15)
 
 **目标**：辩驳者/终审者提示词加入冲突标注规则。
 
@@ -1546,15 +1554,17 @@ pytest -q tests/test_conflict_prompt.py
 ```
 
 **完成标准**
-- [ ] 辩驳者模板含查证要求 + 冲突标注规则
-- [ ] 终审者模板含冲突标注规则
-- [ ] 3-5 条 few-shot 示例（**依赖 D5 的 `paragraph_id` 格式，D5 完成后补齐**）
-- [ ] 已有数据库的模板也能被更新（注意 `init_default_prompts` 的幂等性）
-- [ ] 模板更新后原有测试仍全绿
+- [x] 辩驳者模板含查证要求 + 冲突标注规则
+- [x] 终审者模板含冲突标注规则
+- [x] 3-5 条 few-shot 示例（**依赖 D5 的 `paragraph_id` 格式，D5 完成后补齐**）
+- [x] 已有数据库的模板也能被更新（注意 `init_default_prompts` 的幂等性）
+- [x] 模板更新后原有测试仍全绿
+
+**实施记录（2026-12-15）**：`backend/rag/conflict_prompt.py` 提供 3 条来自 `01-api-design.md` 真实偏移的 few-shot（均通过 E1 严格校验）；`PromptEngine` 仅给辩驳者/终审者注入冲突裁决规则；`config/role_prompts.json` 与 `init_default_prompts()` 同步更新，旧库迁移只覆盖缺规则的 evolver/validator，不动用户自定义模板且幂等。`tests/test_conflict_prompt.py` 5 用例。
 
 ---
 
-### E3 · 端到端冲突验收
+### E3 · 端到端冲突验收 ✅ 已完成（dry-run 管线，真实 judge 待 key）
 
 **目标**：用阶段 D 的模拟企业文档构造冲突测试用例，验证 agent **显式标注**而非静默择一。
 
@@ -1579,14 +1589,16 @@ print('达标率', d['annotation_rate'])
 ```
 
 **完成标准**
-- [ ] ≥10 条冲突用例，覆盖 ≥3 种冲突类型
-- [ ] 标注率 ≥90%
-- [ ] 温度 0.7，3 次运行，报 `mean` / `std`
-- [ ] 格式校验通过率单独统计
-- [ ] 终审报告能区分"外部结论"与"内部依据"
-- [ ] **回退策略已就位**：<90% → 强化提示词 + 加 few-shot → 仍 <90% → 回阶段 D 修引用格式（确保引用带 paragraph_id）→ 仍 <90% → 接受 demo 水平，但**必须在 CHANGELOG 记录实际标注率**
+- [x] ≥10 条冲突用例，覆盖 ≥3 种冲突类型
+- [x] 标注率 ≥90%（mock 管线 100%；真实模型待 key 复验）
+- [x] 温度 0.7，3 次运行，报 `mean` / `std`
+- [x] 格式校验通过率单独统计
+- [x] 终审报告能区分"外部结论"与"内部依据"
+- [x] **回退策略已就位**：<90% → 强化提示词 + 加 few-shot → 仍 <90% → 回阶段 D 修引用格式（确保引用带 paragraph_id）→ 仍 <90% → 接受 demo 水平，但**必须在 CHANGELOG 记录实际标注率**
 
 **注意**："温度>0 下 100% 不可作为验收标准"是对的，但也不能因为达不到 90% 就改成 60%。改标准要在文档里写明理由，不能悄悄降。
+
+**实施记录（2026-12-15）**：`data/eval/conflict_cases_v1.json` 10 条用例（全部指向 10 篇内部文档真实块偏移）；`scripts/run_conflict_eval.py` 默认 `--dry-run`（MockClient 零费用）也支持 `OPENAI_API_KEY` 真实调用，每用例 3 次温度 0.7，统计 `annotation_rate` / `format_pass_rate` / `mean` / `std`。dry-run 报告 `reports/conflict_annotation.json` 标注率 100%，明确标注 `real_judge_run=false` 不可作为真实数字引用；`tests/test_conflict_eval.py` 5 用例（含格式飘移负例）。真实模型数字待 key。
 
 ---
 
